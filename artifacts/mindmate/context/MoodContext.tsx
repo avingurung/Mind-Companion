@@ -6,6 +6,7 @@ export type MoodEntry = {
   mood: number;
   note: string;
   tags: string[];
+  energy: number;
   date: string;
 };
 
@@ -34,9 +35,7 @@ export function MoodProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         const storedHistory = await AsyncStorage.getItem(STORAGE_KEY);
-        if (storedHistory) {
-          setHistory(JSON.parse(storedHistory));
-        }
+        if (storedHistory) setHistory(JSON.parse(storedHistory));
         const storedToday = await AsyncStorage.getItem(TODAY_KEY);
         if (storedToday) {
           const parsed = JSON.parse(storedToday);

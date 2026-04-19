@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   View,
   Text,
@@ -14,7 +14,6 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
-  withSequence,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
@@ -24,10 +23,10 @@ import { useMoodStore } from "@/context/MoodContext";
 
 const MOODS = [
   { emoji: "😔", label: "Sad", value: 1, color: "#6B7DB3" },
-  { emoji: "😕", label: "Low", value: 2, color: "#8B85C1" },
+  { emoji: "😰", label: "Anxious", value: 2, color: "#F59E0B" },
   { emoji: "😐", label: "Okay", value: 3, color: "#A78BFA" },
   { emoji: "🙂", label: "Good", value: 4, color: "#7C3AED" },
-  { emoji: "😄", label: "Great", value: 5, color: "#6C63FF" },
+  { emoji: "🤩", label: "Amazing", value: 5, color: "#6C63FF" },
 ];
 
 const EXERCISES = [
@@ -68,11 +67,9 @@ const EXERCISES = [
 function MoodButton({
   mood,
   isSelected,
-  onPress,
 }: {
   mood: (typeof MOODS)[0];
   isSelected: boolean;
-  onPress: () => void;
 }) {
   const scale = useSharedValue(1);
 
@@ -81,12 +78,11 @@ function MoodButton({
   }));
 
   const handlePress = () => {
-    scale.value = withSequence(
-      withSpring(1.3, { damping: 10 }),
-      withSpring(1.0, { damping: 12 })
-    );
+    scale.value = withSpring(1.2, { damping: 8 }, () => {
+      scale.value = withSpring(1, { damping: 12 });
+    });
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onPress();
+    router.push({ pathname: "/checkin", params: { mood: String(mood.value) } });
   };
 
   return (
@@ -98,10 +94,10 @@ function MoodButton({
           isSelected && {
             borderColor: mood.color,
             borderWidth: 2,
-            backgroundColor: mood.color + "20",
+            backgroundColor: mood.color + "25",
           },
         ]}
-        activeOpacity={0.8}
+        activeOpacity={0.75}
       >
         <Text style={styles.moodEmoji}>{mood.emoji}</Text>
         <Text
@@ -129,12 +125,8 @@ function ExerciseCard({ exercise }: { exercise: (typeof EXERCISES)[0] }) {
     <Animated.View style={[animatedStyle, { marginBottom: 12 }]}>
       <TouchableOpacity
         activeOpacity={0.85}
-        onPressIn={() => {
-          scale.value = withSpring(0.97);
-        }}
-        onPressOut={() => {
-          scale.value = withSpring(1);
-        }}
+        onPressIn={() => { scale.value = withSpring(0.97); }}
+        onPressOut={() => { scale.value = withSpring(1); }}
         onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
       >
         <View
@@ -159,21 +151,11 @@ function ExerciseCard({ exercise }: { exercise: (typeof EXERCISES)[0] }) {
             <Text style={[styles.exerciseTitle, { color: colors.foreground }]}>
               {exercise.title}
             </Text>
-            <Text
-              style={[
-                styles.exerciseSubtitle,
-                { color: colors.mutedForeground },
-              ]}
-            >
+            <Text style={[styles.exerciseSubtitle, { color: colors.mutedForeground }]}>
               {exercise.subtitle}
             </Text>
           </View>
-          <View
-            style={[
-              styles.durationBadge,
-              { backgroundColor: colors.secondary },
-            ]}
-          >
+          <View style={[styles.durationBadge, { backgroundColor: colors.secondary }]}>
             <Text style={[styles.durationText, { color: colors.primary }]}>
               {exercise.duration}
             </Text>
@@ -187,7 +169,7 @@ function ExerciseCard({ exercise }: { exercise: (typeof EXERCISES)[0] }) {
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { todayMood, setTodayMood } = useMoodStore();
+  const { todayMood } = useMoodStore();
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : 0;
@@ -205,10 +187,7 @@ export default function HomeScreen() {
     day: "numeric",
   });
 
-  const insight = {
-    text: "Taking just 5 minutes to check in with your feelings can reduce stress by up to 30%. You're doing great by being here.",
-    tag: "Daily Insight",
-  };
+  const selectedMoodData = MOODS.find((m) => m.value === todayMood);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -216,10 +195,7 @@ export default function HomeScreen() {
         style={{ flex: 1 }}
         contentContainerStyle={[
           styles.scrollContent,
-          {
-            paddingTop: topPadding + 16,
-            paddingBottom: bottomPadding + 100,
-          },
+          { paddingTop: topPadding + 16, paddingBottom: bottomPadding + 100 },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -237,42 +213,49 @@ export default function HomeScreen() {
             </Text>
           </View>
           <TouchableOpacity
-            style={[
-              styles.notifButton,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-            onPress={() =>
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-            }
+            style={[styles.notifButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
           >
             <Feather name="bell" size={20} color={colors.primary} />
           </TouchableOpacity>
         </View>
 
-        {/* Mood Check-in */}
+        {/* Mood Check-in Card */}
         <LinearGradient
           colors={[colors.gradientStart, colors.gradientEnd]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.moodCard}
         >
-          <Text style={styles.moodCardTitle}>How are you feeling?</Text>
-          <Text style={styles.moodCardSubtitle}>Tap to check in your mood</Text>
+          <View style={styles.moodCardTop}>
+            <View>
+              <Text style={styles.moodCardTitle}>Mood Check-in</Text>
+              <Text style={styles.moodCardSubtitle}>
+                {todayMood
+                  ? `Feeling ${selectedMoodData?.label} today`
+                  : "Tap an emoji to check in"}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.moodCardCta}
+              onPress={() => router.push("/checkin")}
+            >
+              <Text style={styles.moodCardCtaText}>
+                {todayMood ? "Update" : "Check in"}
+              </Text>
+              <Feather name="arrow-right" size={13} color="#fff" />
+            </TouchableOpacity>
+          </View>
+
           <View style={styles.moodRow}>
             {MOODS.map((mood) => (
               <MoodButton
                 key={mood.value}
                 mood={mood}
                 isSelected={todayMood === mood.value}
-                onPress={() => setTodayMood(mood.value)}
               />
             ))}
           </View>
-          {todayMood !== null && (
-            <Text style={styles.moodSelectedText}>
-              Feeling {MOODS.find((m) => m.value === todayMood)?.label} today
-            </Text>
-          )}
         </LinearGradient>
 
         {/* Quick Actions */}
@@ -330,42 +313,24 @@ export default function HomeScreen() {
         </View>
 
         {/* Daily Insight */}
-        <View
-          style={[
-            styles.insightCard,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
+        <View style={[styles.insightCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.insightHeader}>
-            <View
-              style={[
-                styles.insightTag,
-                { backgroundColor: colors.secondary },
-              ]}
-            >
+            <View style={[styles.insightTag, { backgroundColor: colors.secondary }]}>
               <Feather name="zap" size={12} color={colors.primary} />
-              <Text
-                style={[styles.insightTagText, { color: colors.primary }]}
-              >
-                {insight.tag}
+              <Text style={[styles.insightTagText, { color: colors.primary }]}>
+                Daily Insight
               </Text>
             </View>
           </View>
           <Text style={[styles.insightText, { color: colors.foreground }]}>
-            {insight.text}
+            Taking just 5 minutes to check in with your feelings can reduce stress by up to 30%. You're doing great by being here.
           </Text>
           <View style={styles.insightFooter}>
-            <TouchableOpacity
-              style={[styles.saveBtn, { borderColor: colors.border }]}
-            >
+            <TouchableOpacity style={[styles.saveBtn, { borderColor: colors.border }]}>
               <Feather name="bookmark" size={14} color={colors.mutedForeground} />
-              <Text style={[styles.saveBtnText, { color: colors.mutedForeground }]}>
-                Save
-              </Text>
+              <Text style={[styles.saveBtnText, { color: colors.mutedForeground }]}>Save</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.shareBtn, { backgroundColor: colors.primary }]}
-            >
+            <TouchableOpacity style={[styles.shareBtn, { backgroundColor: colors.primary }]}>
               <Feather name="share-2" size={14} color="#fff" />
               <Text style={styles.shareBtnText}>Share</Text>
             </TouchableOpacity>
@@ -416,19 +381,38 @@ const styles = StyleSheet.create({
   },
   moodCard: {
     borderRadius: 24,
-    padding: 24,
+    padding: 22,
     marginBottom: 28,
+  },
+  moodCardTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 20,
   },
   moodCardTitle: {
     fontSize: 18,
     fontWeight: "700",
     color: "#fff",
-    marginBottom: 4,
+    marginBottom: 3,
   },
   moodCardSubtitle: {
     fontSize: 13,
-    color: "rgba(255,255,255,0.75)",
-    marginBottom: 20,
+    color: "rgba(255,255,255,0.78)",
+  },
+  moodCardCta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(255,255,255,0.22)",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  moodCardCtaText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#fff",
   },
   moodRow: {
     flexDirection: "row",
@@ -436,27 +420,20 @@ const styles = StyleSheet.create({
   },
   moodButton: {
     alignItems: "center",
-    padding: 10,
+    padding: 8,
     borderRadius: 16,
     borderWidth: 2,
     borderColor: "transparent",
-    minWidth: 52,
+    minWidth: 50,
   },
   moodEmoji: {
     fontSize: 28,
     marginBottom: 4,
   },
   moodLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "500",
     color: "rgba(255,255,255,0.85)",
-  },
-  moodSelectedText: {
-    marginTop: 14,
-    fontSize: 13,
-    fontWeight: "500",
-    color: "rgba(255,255,255,0.9)",
-    textAlign: "center",
   },
   sectionTitle: {
     fontSize: 18,
