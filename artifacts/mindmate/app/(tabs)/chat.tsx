@@ -61,7 +61,11 @@ function MessageBubble({ message }: { message: Message }) {
           styles.bubble,
           isUser
             ? { backgroundColor: colors.primary }
-            : { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+            : {
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.border,
+              },
         ]}
       >
         <Text
@@ -73,6 +77,36 @@ function MessageBubble({ message }: { message: Message }) {
           {message.content}
         </Text>
       </View>
+    </View>
+  );
+}
+
+function Suggestions({
+  suggestions,
+  onSelect,
+  colors,
+}: {
+  suggestions: string[];
+  onSelect: (s: string) => void;
+  colors: ReturnType<typeof useColors>;
+}) {
+  return (
+    <View style={styles.suggestionsWrap}>
+      {suggestions.map((s) => (
+        <TouchableOpacity
+          key={s}
+          onPress={() => onSelect(s)}
+          style={[
+            styles.suggestionChip,
+            { backgroundColor: colors.secondary, borderColor: colors.border },
+          ]}
+          activeOpacity={0.75}
+        >
+          <Text style={[styles.suggestionText, { color: colors.primary }]}>
+            {s}
+          </Text>
+        </TouchableOpacity>
+      ))}
     </View>
   );
 }
@@ -153,7 +187,9 @@ export default function ChatScreen() {
             </View>
             <View>
               <Text style={styles.chatHeaderTitle}>MindMate AI</Text>
-              <Text style={styles.chatHeaderSubtitle}>Your mental wellness companion</Text>
+              <Text style={styles.chatHeaderSubtitle}>
+                Your mental wellness companion
+              </Text>
             </View>
           </View>
           <View style={styles.onlineIndicator}>
@@ -168,14 +204,11 @@ export default function ChatScreen() {
         behavior="padding"
         keyboardVerticalOffset={0}
       >
-        {/* Suggestions */}
         {messages.length <= 1 && (
           <View style={styles.suggestionsContainer}>
-            <ScrollableSuggestions
+            <Suggestions
               suggestions={SUGGESTIONS}
-              onSelect={(s) => {
-                setInput(s);
-              }}
+              onSelect={(s) => setInput(s)}
               colors={colors}
             />
           </View>
@@ -187,7 +220,9 @@ export default function ChatScreen() {
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <MessageBubble message={item} />}
           contentContainerStyle={styles.messageList}
-          onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+          onContentSizeChange={() =>
+            flatListRef.current?.scrollToEnd({ animated: true })
+          }
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           ListFooterComponent={
@@ -199,7 +234,16 @@ export default function ChatScreen() {
                 >
                   <Feather name="heart" size={14} color="#fff" />
                 </LinearGradient>
-                <View style={[styles.bubble, { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }]}>
+                <View
+                  style={[
+                    styles.bubble,
+                    {
+                      backgroundColor: colors.card,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
                   <ActivityIndicator size="small" color={colors.primary} />
                 </View>
               </View>
@@ -221,7 +265,11 @@ export default function ChatScreen() {
           <TextInput
             style={[
               styles.textInput,
-              { backgroundColor: colors.background, color: colors.foreground, borderColor: colors.border },
+              {
+                backgroundColor: colors.background,
+                color: colors.foreground,
+                borderColor: colors.border,
+              },
             ]}
             placeholder="Share how you're feeling..."
             placeholderTextColor={colors.mutedForeground}
@@ -235,39 +283,20 @@ export default function ChatScreen() {
             onPress={sendMessage}
             style={[
               styles.sendBtn,
-              { backgroundColor: input.trim() ? colors.primary : colors.muted },
+              {
+                backgroundColor: input.trim() ? colors.primary : colors.muted,
+              },
             ]}
             activeOpacity={0.85}
           >
-            <Feather name="send" size={18} color={input.trim() ? "#fff" : colors.mutedForeground} />
+            <Feather
+              name="send"
+              size={18}
+              color={input.trim() ? "#fff" : colors.mutedForeground}
+            />
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
-    </View>
-  );
-}
-
-function ScrollableSuggestions({
-  suggestions,
-  onSelect,
-  colors,
-}: {
-  suggestions: string[];
-  onSelect: (s: string) => void;
-  colors: ReturnType<typeof useColors>;
-}) {
-  return (
-    <View style={styles.suggestionsWrap}>
-      {suggestions.map((s) => (
-        <TouchableOpacity
-          key={s}
-          onPress={() => onSelect(s)}
-          style={[styles.suggestionChip, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-          activeOpacity={0.75}
-        >
-          <Text style={[styles.suggestionText, { color: colors.primary }]}>{s}</Text>
-        </TouchableOpacity>
-      ))}
     </View>
   );
 }
@@ -298,12 +327,11 @@ const styles = StyleSheet.create({
   chatHeaderTitle: {
     color: "#fff",
     fontSize: 17,
-    fontFamily: "Inter_700Bold",
+    fontWeight: "700",
   },
   chatHeaderSubtitle: {
     color: "rgba(255,255,255,0.8)",
     fontSize: 12,
-    fontFamily: "Inter_400Regular",
   },
   onlineIndicator: {
     flexDirection: "row",
@@ -323,7 +351,7 @@ const styles = StyleSheet.create({
   onlineText: {
     color: "#fff",
     fontSize: 12,
-    fontFamily: "Inter_500Medium",
+    fontWeight: "500",
   },
   suggestionsContainer: {
     paddingHorizontal: 16,
@@ -342,7 +370,7 @@ const styles = StyleSheet.create({
   },
   suggestionText: {
     fontSize: 13,
-    fontFamily: "Inter_500Medium",
+    fontWeight: "500",
   },
   messageList: {
     paddingHorizontal: 16,
@@ -376,7 +404,6 @@ const styles = StyleSheet.create({
   },
   bubbleText: {
     fontSize: 15,
-    fontFamily: "Inter_400Regular",
     lineHeight: 22,
   },
   inputBar: {
@@ -395,7 +422,6 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 10,
     fontSize: 15,
-    fontFamily: "Inter_400Regular",
     maxHeight: 100,
   },
   sendBtn: {

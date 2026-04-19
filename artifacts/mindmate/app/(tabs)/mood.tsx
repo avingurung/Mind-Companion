@@ -8,8 +8,7 @@ import {
   TextInput,
   Platform,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   useSharedValue,
@@ -124,15 +123,18 @@ export default function MoodScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Header */}
-        <Text style={[styles.screenTitle, { color: colors.foreground }]}>Mood Journal</Text>
+        <Text style={[styles.screenTitle, { color: colors.foreground }]}>
+          Mood Journal
+        </Text>
         <Text style={[styles.screenSubtitle, { color: colors.mutedForeground }]}>
           Track how you feel, every day
         </Text>
 
         {/* Mood Selector */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]}>How are you feeling?</Text>
+          <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+            How are you feeling?
+          </Text>
           <View style={styles.moodRow}>
             {MOODS.map((mood) => (
               <MoodPill
@@ -147,9 +149,14 @@ export default function MoodScreen() {
 
         {/* Journal Entry */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Journal Entry</Text>
+          <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+            Journal Entry
+          </Text>
           <TextInput
-            style={[styles.journalInput, { color: colors.foreground, borderColor: colors.border }]}
+            style={[
+              styles.journalInput,
+              { color: colors.foreground, borderColor: colors.border },
+            ]}
             placeholder="What's on your mind today? Write freely..."
             placeholderTextColor={colors.mutedForeground}
             multiline
@@ -158,8 +165,9 @@ export default function MoodScreen() {
             onChangeText={setJournalText}
             textAlignVertical="top"
           />
-          {/* Tags */}
-          <Text style={[styles.tagLabel, { color: colors.mutedForeground }]}>Add tags</Text>
+          <Text style={[styles.tagLabel, { color: colors.mutedForeground }]}>
+            Add tags
+          </Text>
           <View style={styles.tagsWrap}>
             {TAGS.map((tag) => (
               <TouchableOpacity
@@ -197,25 +205,34 @@ export default function MoodScreen() {
             onPress={handleSave}
             style={[
               styles.saveBtn,
-              { backgroundColor: todayMood !== null ? colors.primary : colors.muted },
+              {
+                backgroundColor:
+                  todayMood !== null ? colors.primary : colors.muted,
+              },
             ]}
             activeOpacity={0.85}
             disabled={todayMood === null}
           >
             <Feather name={saved ? "check" : "save"} size={18} color="#fff" />
-            <Text style={styles.saveBtnText}>{saved ? "Saved!" : "Save Entry"}</Text>
+            <Text style={styles.saveBtnText}>
+              {saved ? "Saved!" : "Save Entry"}
+            </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Mood History */}
+        {/* Mood History Chart */}
         {last7.length > 0 && (
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>Last 7 Days</Text>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+              Last 7 Days
+            </Text>
             <View style={styles.historyChart}>
-              {last7.map((entry, i) => {
+              {last7.map((entry) => {
                 const mood = MOODS.find((m) => m.value === entry.mood);
                 const date = new Date(entry.date);
-                const dayName = date.toLocaleDateString("en-US", { weekday: "short" });
+                const dayName = date.toLocaleDateString("en-US", {
+                  weekday: "short",
+                });
                 return (
                   <View key={entry.id} style={styles.historyDay}>
                     <View
@@ -238,10 +255,12 @@ export default function MoodScreen() {
           </View>
         )}
 
-        {/* Past entries */}
+        {/* Past Entries */}
         {history.length > 0 && (
           <>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Past Entries</Text>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+              Past Entries
+            </Text>
             {[...history].reverse().slice(0, 5).map((entry) => {
               const mood = MOODS.find((m) => m.value === entry.mood);
               const date = new Date(entry.date).toLocaleDateString("en-US", {
@@ -251,9 +270,17 @@ export default function MoodScreen() {
               return (
                 <View
                   key={entry.id}
-                  style={[styles.entryCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                  style={[
+                    styles.entryCard,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
                 >
-                  <View style={[styles.entryMoodDot, { backgroundColor: mood?.color ?? colors.primary }]}>
+                  <View
+                    style={[
+                      styles.entryMoodDot,
+                      { backgroundColor: mood?.color ?? colors.primary },
+                    ]}
+                  >
                     <Text style={{ fontSize: 18 }}>{mood?.emoji}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
@@ -261,7 +288,9 @@ export default function MoodScreen() {
                       <Text style={[styles.entryMoodName, { color: colors.foreground }]}>
                         {mood?.label}
                       </Text>
-                      <Text style={[styles.entryDate, { color: colors.mutedForeground }]}>{date}</Text>
+                      <Text style={[styles.entryDate, { color: colors.mutedForeground }]}>
+                        {date}
+                      </Text>
                     </View>
                     {entry.note ? (
                       <Text
@@ -278,7 +307,9 @@ export default function MoodScreen() {
                             key={tag}
                             style={[styles.entryTag, { backgroundColor: colors.secondary }]}
                           >
-                            <Text style={[styles.entryTagText, { color: colors.primary }]}>{tag}</Text>
+                            <Text style={[styles.entryTagText, { color: colors.primary }]}>
+                              {tag}
+                            </Text>
                           </View>
                         ))}
                       </View>
@@ -300,12 +331,11 @@ const styles = StyleSheet.create({
   },
   screenTitle: {
     fontSize: 28,
-    fontFamily: "Inter_700Bold",
+    fontWeight: "700",
     marginBottom: 4,
   },
   screenSubtitle: {
     fontSize: 14,
-    fontFamily: "Inter_400Regular",
     marginBottom: 24,
   },
   card: {
@@ -316,7 +346,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
+    fontWeight: "600",
     marginBottom: 16,
   },
   moodRow: {
@@ -338,7 +368,7 @@ const styles = StyleSheet.create({
   },
   moodPillLabel: {
     fontSize: 11,
-    fontFamily: "Inter_500Medium",
+    fontWeight: "500",
     color: "#9B92C4",
   },
   journalInput: {
@@ -346,13 +376,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     fontSize: 15,
-    fontFamily: "Inter_400Regular",
     minHeight: 100,
     marginBottom: 16,
   },
   tagLabel: {
     fontSize: 13,
-    fontFamily: "Inter_500Medium",
+    fontWeight: "500",
     marginBottom: 10,
   },
   tagsWrap: {
@@ -369,7 +398,7 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 13,
-    fontFamily: "Inter_500Medium",
+    fontWeight: "500",
   },
   saveBtn: {
     flexDirection: "row",
@@ -382,11 +411,11 @@ const styles = StyleSheet.create({
   saveBtnText: {
     color: "#fff",
     fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
+    fontWeight: "600",
   },
   sectionTitle: {
     fontSize: 18,
-    fontFamily: "Inter_700Bold",
+    fontWeight: "700",
     marginBottom: 14,
     marginTop: 8,
   },
@@ -410,7 +439,6 @@ const styles = StyleSheet.create({
   },
   historyLabel: {
     fontSize: 11,
-    fontFamily: "Inter_400Regular",
   },
   entryCard: {
     flexDirection: "row",
@@ -431,15 +459,13 @@ const styles = StyleSheet.create({
   },
   entryMoodName: {
     fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
+    fontWeight: "600",
   },
   entryDate: {
     fontSize: 13,
-    fontFamily: "Inter_400Regular",
   },
   entryNote: {
     fontSize: 13,
-    fontFamily: "Inter_400Regular",
     marginTop: 4,
     lineHeight: 18,
   },
@@ -450,6 +476,6 @@ const styles = StyleSheet.create({
   },
   entryTagText: {
     fontSize: 11,
-    fontFamily: "Inter_500Medium",
+    fontWeight: "500",
   },
 });

@@ -9,7 +9,7 @@ import {
   Platform,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 
@@ -25,6 +25,39 @@ const MOODS = [
 ];
 
 const SLEEP_GOALS = ["6h", "7h", "8h", "9h"];
+
+function SettingRow({
+  label,
+  subtitle,
+  value,
+  onChange,
+  colors,
+}: {
+  label: string;
+  subtitle: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  colors: ReturnType<typeof useColors>;
+}) {
+  return (
+    <View style={styles.settingRow}>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.settingLabel, { color: colors.foreground }]}>
+          {label}
+        </Text>
+        <Text style={[styles.settingSubtitle, { color: colors.mutedForeground }]}>
+          {subtitle}
+        </Text>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ false: colors.muted, true: colors.primary }}
+        thumbColor="#fff"
+      />
+    </View>
+  );
+}
 
 export default function ProfileScreen() {
   const colors = useColors();
@@ -43,12 +76,12 @@ export default function ProfileScreen() {
       ? (history.reduce((sum, e) => sum + e.mood, 0) / history.length).toFixed(1)
       : null;
 
-  const streak = history.length;
   const totalEntries = history.length;
-  const avgMoodNum = history.length > 0 ? history.reduce((s, e) => s + e.mood, 0) / history.length : 0;
-  const avgMoodEmoji = MOODS.find(
-    (m) => m.value === Math.round(avgMoodNum)
-  );
+  const avgMoodNum =
+    history.length > 0
+      ? history.reduce((s, e) => s + e.mood, 0) / history.length
+      : 0;
+  const avgMoodEmoji = MOODS.find((m) => m.value === Math.round(avgMoodNum));
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -74,10 +107,9 @@ export default function ProfileScreen() {
           </View>
           <Text style={styles.profileName}>Your Space</Text>
           <Text style={styles.profileSubtitle}>Mental wellness journey</Text>
-
           <View style={styles.statsRow}>
             <View style={styles.stat}>
-              <Text style={styles.statNumber}>{streak}</Text>
+              <Text style={styles.statNumber}>{totalEntries}</Text>
               <Text style={styles.statLabel}>Check-ins</Text>
             </View>
             <View style={styles.statDivider} />
@@ -99,7 +131,9 @@ export default function ProfileScreen() {
             <View style={[styles.cardIcon, { backgroundColor: "#6C63FF20" }]}>
               <Feather name="moon" size={18} color={colors.primary} />
             </View>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>Sleep Goal</Text>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+              Sleep Goal
+            </Text>
           </View>
           <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
             How much sleep do you aim for?
@@ -115,8 +149,10 @@ export default function ProfileScreen() {
                 style={[
                   styles.sleepGoalChip,
                   {
-                    backgroundColor: sleepGoal === goal ? colors.primary : colors.secondary,
-                    borderColor: sleepGoal === goal ? colors.primary : colors.border,
+                    backgroundColor:
+                      sleepGoal === goal ? colors.primary : colors.secondary,
+                    borderColor:
+                      sleepGoal === goal ? colors.primary : colors.border,
                   },
                 ]}
                 activeOpacity={0.8}
@@ -124,7 +160,10 @@ export default function ProfileScreen() {
                 <Text
                   style={[
                     styles.sleepGoalText,
-                    { color: sleepGoal === goal ? "#fff" : colors.mutedForeground },
+                    {
+                      color:
+                        sleepGoal === goal ? "#fff" : colors.mutedForeground,
+                    },
                   ]}
                 >
                   {goal}
@@ -141,7 +180,9 @@ export default function ProfileScreen() {
               <View style={[styles.cardIcon, { backgroundColor: "#A78BFA20" }]}>
                 <Feather name="bar-chart-2" size={18} color="#A78BFA" />
               </View>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Your Mood Pattern</Text>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+                Your Mood Pattern
+              </Text>
             </View>
             <View style={styles.moodSummaryRow}>
               {avgMoodEmoji && (
@@ -154,8 +195,9 @@ export default function ProfileScreen() {
               )}
               <View style={styles.moodSummaryRight}>
                 <Text style={[styles.moodSummaryHint, { color: colors.mutedForeground }]}>
-                  Based on {totalEntries} {totalEntries === 1 ? "entry" : "entries"}.
-                  Keep tracking to see richer insights.
+                  Based on {totalEntries}{" "}
+                  {totalEntries === 1 ? "entry" : "entries"}. Keep tracking to
+                  see richer insights.
                 </Text>
               </View>
             </View>
@@ -168,9 +210,10 @@ export default function ProfileScreen() {
             <View style={[styles.cardIcon, { backgroundColor: "#7C3AED20" }]}>
               <Feather name="settings" size={18} color="#7C3AED" />
             </View>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>Preferences</Text>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+              Preferences
+            </Text>
           </View>
-
           <SettingRow
             label="Daily Reminders"
             subtitle="Get nudged to check in"
@@ -207,44 +250,21 @@ export default function ProfileScreen() {
 
         {/* About */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.foreground, marginBottom: 12 }]}>About MindMate</Text>
+          <Text style={[styles.cardTitle, { color: colors.foreground, marginBottom: 12 }]}>
+            About MindMate
+          </Text>
           <Text style={[styles.aboutText, { color: colors.mutedForeground }]}>
-            MindMate is your personal mental wellness companion. Track your moods, journal your thoughts, practice mindfulness, and get AI-powered support — all in one calm, private space.
+            MindMate is your personal mental wellness companion. Track your
+            moods, journal your thoughts, practice mindfulness, and get
+            AI-powered support — all in one calm, private space.
           </Text>
           <View style={[styles.versionBadge, { backgroundColor: colors.secondary }]}>
-            <Text style={[styles.versionText, { color: colors.primary }]}>Version 1.0.0</Text>
+            <Text style={[styles.versionText, { color: colors.primary }]}>
+              Version 1.0.0
+            </Text>
           </View>
         </View>
       </ScrollView>
-    </View>
-  );
-}
-
-function SettingRow({
-  label,
-  subtitle,
-  value,
-  onChange,
-  colors,
-}: {
-  label: string;
-  subtitle: string;
-  value: boolean;
-  onChange: (v: boolean) => void;
-  colors: ReturnType<typeof useColors>;
-}) {
-  return (
-    <View style={styles.settingRow}>
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.settingLabel, { color: colors.foreground }]}>{label}</Text>
-        <Text style={[styles.settingSubtitle, { color: colors.mutedForeground }]}>{subtitle}</Text>
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: colors.muted, true: colors.primary }}
-        thumbColor="#fff"
-      />
     </View>
   );
 }
@@ -278,13 +298,12 @@ const styles = StyleSheet.create({
   },
   profileName: {
     fontSize: 22,
-    fontFamily: "Inter_700Bold",
+    fontWeight: "700",
     color: "#fff",
     marginBottom: 4,
   },
   profileSubtitle: {
     fontSize: 13,
-    fontFamily: "Inter_400Regular",
     color: "rgba(255,255,255,0.75)",
     marginBottom: 20,
   },
@@ -302,12 +321,11 @@ const styles = StyleSheet.create({
   },
   statNumber: {
     fontSize: 22,
-    fontFamily: "Inter_700Bold",
+    fontWeight: "700",
     color: "#fff",
   },
   statLabel: {
     fontSize: 12,
-    fontFamily: "Inter_400Regular",
     color: "rgba(255,255,255,0.75)",
     marginTop: 2,
   },
@@ -337,11 +355,10 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
+    fontWeight: "600",
   },
   cardSubtitle: {
     fontSize: 13,
-    fontFamily: "Inter_400Regular",
     marginBottom: 14,
     marginTop: -8,
   },
@@ -358,7 +375,7 @@ const styles = StyleSheet.create({
   },
   sleepGoalText: {
     fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
+    fontWeight: "600",
   },
   moodSummaryRow: {
     flexDirection: "row",
@@ -374,14 +391,13 @@ const styles = StyleSheet.create({
   },
   moodSummaryLabel: {
     fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
+    fontWeight: "600",
   },
   moodSummaryRight: {
     flex: 1,
   },
   moodSummaryHint: {
     fontSize: 13,
-    fontFamily: "Inter_400Regular",
     lineHeight: 20,
   },
   settingRow: {
@@ -391,12 +407,11 @@ const styles = StyleSheet.create({
   },
   settingLabel: {
     fontSize: 15,
-    fontFamily: "Inter_500Medium",
+    fontWeight: "500",
     marginBottom: 2,
   },
   settingSubtitle: {
     fontSize: 12,
-    fontFamily: "Inter_400Regular",
   },
   divider: {
     height: 1,
@@ -404,7 +419,6 @@ const styles = StyleSheet.create({
   },
   aboutText: {
     fontSize: 14,
-    fontFamily: "Inter_400Regular",
     lineHeight: 22,
     marginBottom: 14,
   },
@@ -416,6 +430,6 @@ const styles = StyleSheet.create({
   },
   versionText: {
     fontSize: 12,
-    fontFamily: "Inter_500Medium",
+    fontWeight: "500",
   },
 });
