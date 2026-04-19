@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "MindMate"
+version = "1.0.0"
+id = "artifacts/mindmate"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 22205
+
+[services.development]
+run = "pnpm --filter @workspace/mindmate run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mindmate", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/mindmate", "run", "serve" ]
+
+[services.env]
+PORT = "22205"
+BASE_PATH = "/"

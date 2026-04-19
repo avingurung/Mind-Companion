@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "bx_gi8o0XsoGU9QzlurVD"
+uri = "file://artifacts/mindmate/assets/images/icon.png"
+type = "image"
+title = "generated_image"
