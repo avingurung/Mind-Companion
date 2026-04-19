@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -7,429 +7,689 @@ import {
   TouchableOpacity,
   Switch,
   Platform,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
 import { useColors } from "@/hooks/useColors";
-import { useMoodStore } from "@/context/MoodContext";
+import { useMoodStore, MoodEntry } from "@/context/MoodContext";
 
+// ─── Types ────────────────────────────────────────────────────────────────────
 const MOODS = [
   { emoji: "😔", label: "Sad", value: 1, color: "#6B7DB3" },
-  { emoji: "😕", label: "Low", value: 2, color: "#8B85C1" },
+  { emoji: "😰", label: "Anxious", value: 2, color: "#F59E0B" },
   { emoji: "😐", label: "Okay", value: 3, color: "#A78BFA" },
   { emoji: "🙂", label: "Good", value: 4, color: "#7C3AED" },
-  { emoji: "😄", label: "Great", value: 5, color: "#6C63FF" },
+  { emoji: "🤩", label: "Amazing", value: 5, color: "#6C63FF" },
 ];
 
-const SLEEP_GOALS = ["6h", "7h", "8h", "9h"];
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function calcStreak(history: MoodEntry[]): number {
+  if (history.length === 0) return 0;
+  const checkedDays = new Set(history.map((e) => new Date(e.date).toDateString()));
+  let streak = 0;
+  const cursor = new Date();
+  while (checkedDays.has(cursor.toDateString())) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
 
-function SettingRow({
+// Static member-since date (first launch approximation)
+const MEMBER_SINCE = new Date();
+MEMBER_SINCE.setMonth(MEMBER_SINCE.getMonth() - 2);
+const MEMBER_SINCE_LABEL = MEMBER_SINCE.toLocaleDateString("en-US", {
+  month: "long",
+  year: "numeric",
+});
+
+// ─── Toggle row ───────────────────────────────────────────────────────────────
+function ToggleRow({
+  icon,
+  iconColor,
   label,
   subtitle,
   value,
   onChange,
   colors,
+  noBorder,
 }: {
+  icon: string;
+  iconColor: string;
   label: string;
   subtitle: string;
   value: boolean;
   onChange: (v: boolean) => void;
   colors: ReturnType<typeof useColors>;
+  noBorder?: boolean;
 }) {
   return (
-    <View style={styles.settingRow}>
+    <View style={[styles.settingRow, !noBorder && { borderBottomWidth: 1, borderBottomColor: colors.border }]}>
+      <View style={[styles.settingIconBox, { backgroundColor: iconColor + "18" }]}>
+        <Feather name={icon as any} size={16} color={iconColor} />
+      </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.settingLabel, { color: colors.foreground }]}>
-          {label}
-        </Text>
-        <Text style={[styles.settingSubtitle, { color: colors.mutedForeground }]}>
-          {subtitle}
-        </Text>
+        <Text style={[styles.settingLabel, { color: colors.foreground }]}>{label}</Text>
+        <Text style={[styles.settingHint, { color: colors.mutedForeground }]}>{subtitle}</Text>
       </View>
       <Switch
         value={value}
-        onValueChange={onChange}
-        trackColor={{ false: colors.muted, true: colors.primary }}
+        onValueChange={(v) => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          onChange(v);
+        }}
+        trackColor={{ false: "#DDD8FF", true: "#6C63FF" }}
         thumbColor="#fff"
+        ios_backgroundColor="#DDD8FF"
       />
     </View>
   );
 }
 
+// ─── Chevron row ──────────────────────────────────────────────────────────────
+function ChevronRow({
+  icon,
+  iconColor,
+  label,
+  subtitle,
+  colors,
+  noBorder,
+  onPress,
+  badgeText,
+  badgeColor,
+}: {
+  icon: string;
+  iconColor: string;
+  label: string;
+  subtitle?: string;
+  colors: ReturnType<typeof useColors>;
+  noBorder?: boolean;
+  onPress?: () => void;
+  badgeText?: string;
+  badgeColor?: string;
+}) {
+  const scale = useSharedValue(1);
+  const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  return (
+    <Animated.View style={animStyle}>
+      <TouchableOpacity
+        onPressIn={() => { scale.value = withSpring(0.97); }}
+        onPressOut={() => { scale.value = withSpring(1); }}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          onPress?.();
+        }}
+        activeOpacity={1}
+        style={[
+          styles.settingRow,
+          !noBorder && { borderBottomWidth: 1, borderBottomColor: colors.border },
+        ]}
+      >
+        <View style={[styles.settingIconBox, { backgroundColor: iconColor + "18" }]}>
+          <Feather name={icon as any} size={16} color={iconColor} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.settingLabel, { color: colors.foreground }]}>{label}</Text>
+          {subtitle && (
+            <Text style={[styles.settingHint, { color: colors.mutedForeground }]}>{subtitle}</Text>
+          )}
+        </View>
+        {badgeText && (
+          <View style={[styles.badge, { backgroundColor: (badgeColor ?? "#6C63FF") + "20" }]}>
+            <Text style={[styles.badgeText, { color: badgeColor ?? "#6C63FF" }]}>{badgeText}</Text>
+          </View>
+        )}
+        <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
+// ─── Main screen ──────────────────────────────────────────────────────────────
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { history } = useMoodStore();
-  const [sleepGoal, setSleepGoal] = useState("8h");
+
+  const [notifications, setNotifications] = useState(true);
   const [reminders, setReminders] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
-  const [weeklyReport, setWeeklyReport] = useState(true);
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : 0;
 
-  const avgMood =
-    history.length > 0
-      ? (history.reduce((sum, e) => sum + e.mood, 0) / history.length).toFixed(1)
-      : null;
-
-  const totalEntries = history.length;
-  const avgMoodNum =
-    history.length > 0
-      ? history.reduce((s, e) => s + e.mood, 0) / history.length
-      : 0;
-  const avgMoodEmoji = MOODS.find((m) => m.value === Math.round(avgMoodNum));
+  const totalCheckIns = history.length;
+  const streak = useMemo(() => calcStreak(history), [history]);
+  const avgMoodNum = useMemo(
+    () => (history.length > 0 ? history.reduce((s, e) => s + e.mood, 0) / history.length : 0),
+    [history]
+  );
+  const avgMoodData = avgMoodNum > 0 ? MOODS.find((m) => m.value === Math.round(avgMoodNum)) : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingTop: topPadding + 16, paddingBottom: bottomPadding + 100 },
-        ]}
+        contentContainerStyle={{ paddingBottom: bottomPadding + 100 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Profile Header */}
+        {/* ── Hero header ───────────────────────────────────────────────────── */}
         <LinearGradient
-          colors={[colors.gradientStart, colors.gradientEnd]}
+          colors={["#6C63FF", "#9B8FFF"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.profileCard}
+          style={[styles.hero, { paddingTop: topPadding + 20 }]}
         >
+          {/* Avatar */}
           <View style={styles.avatarRing}>
-            <View style={styles.avatarInner}>
-              <Feather name="user" size={36} color={colors.primary} />
-            </View>
+            <LinearGradient
+              colors={["rgba(255,255,255,0.9)", "rgba(255,255,255,1)"]}
+              style={styles.avatarInner}
+            >
+              <Text style={styles.avatarEmoji}>🧠</Text>
+            </LinearGradient>
           </View>
-          <Text style={styles.profileName}>Your Space</Text>
-          <Text style={styles.profileSubtitle}>Mental wellness journey</Text>
-          <View style={styles.statsRow}>
-            <View style={styles.stat}>
-              <Text style={styles.statNumber}>{totalEntries}</Text>
-              <Text style={styles.statLabel}>Check-ins</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.stat}>
-              <Text style={styles.statNumber}>{avgMood ?? "–"}</Text>
-              <Text style={styles.statLabel}>Avg Mood</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.stat}>
-              <Text style={styles.statNumber}>{totalEntries}</Text>
-              <Text style={styles.statLabel}>Entries</Text>
-            </View>
+
+          <Text style={styles.heroName}>MindMate User</Text>
+          <View style={styles.memberRow}>
+            <Feather name="calendar" size={12} color="rgba(255,255,255,0.75)" />
+            <Text style={styles.memberSince}>Member since {MEMBER_SINCE_LABEL}</Text>
           </View>
+
+          {/* Edit profile pill */}
+          <TouchableOpacity
+            style={styles.editPill}
+            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+            activeOpacity={0.85}
+          >
+            <Feather name="edit-2" size={12} color="#6C63FF" />
+            <Text style={styles.editPillText}>Edit Profile</Text>
+          </TouchableOpacity>
         </LinearGradient>
 
-        {/* Sleep Goal */}
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.cardHeader}>
-            <View style={[styles.cardIcon, { backgroundColor: "#6C63FF20" }]}>
-              <Feather name="moon" size={18} color={colors.primary} />
-            </View>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-              Sleep Goal
-            </Text>
-          </View>
-          <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
-            How much sleep do you aim for?
-          </Text>
-          <View style={styles.sleepGoalsRow}>
-            {SLEEP_GOALS.map((goal) => (
-              <TouchableOpacity
-                key={goal}
-                onPress={() => {
-                  setSleepGoal(goal);
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                }}
-                style={[
-                  styles.sleepGoalChip,
-                  {
-                    backgroundColor:
-                      sleepGoal === goal ? colors.primary : colors.secondary,
-                    borderColor:
-                      sleepGoal === goal ? colors.primary : colors.border,
-                  },
-                ]}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.sleepGoalText,
-                    {
-                      color:
-                        sleepGoal === goal ? "#fff" : colors.mutedForeground,
-                    },
-                  ]}
-                >
-                  {goal}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Mood Summary */}
-        {history.length > 0 && (
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.cardHeader}>
-              <View style={[styles.cardIcon, { backgroundColor: "#A78BFA20" }]}>
-                <Feather name="bar-chart-2" size={18} color="#A78BFA" />
+        <View style={styles.body}>
+          {/* ── Stats cards ──────────────────────────────────────────────────── */}
+          <View style={styles.statsRow}>
+            {/* Total check-ins */}
+            <View style={[styles.statCard, { backgroundColor: "#6C63FF15", borderColor: "#6C63FF25" }]}>
+              <View style={[styles.statIcon, { backgroundColor: "#6C63FF22" }]}>
+                <Feather name="check-circle" size={18} color="#6C63FF" />
               </View>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-                Your Mood Pattern
+              <Text style={[styles.statNum, { color: "#6C63FF" }]}>{totalCheckIns}</Text>
+              <Text style={styles.statLabel}>Check-ins</Text>
+            </View>
+
+            {/* Streak */}
+            <View style={[styles.statCard, { backgroundColor: "#F59E0B15", borderColor: "#F59E0B25" }]}>
+              <View style={[styles.statIcon, { backgroundColor: "#F59E0B22" }]}>
+                <Text style={{ fontSize: 18 }}>🔥</Text>
+              </View>
+              <Text style={[styles.statNum, { color: "#F59E0B" }]}>{streak}</Text>
+              <Text style={styles.statLabel}>Day Streak</Text>
+            </View>
+
+            {/* Avg mood */}
+            <View style={[styles.statCard, { backgroundColor: "#7C3AED15", borderColor: "#7C3AED25" }]}>
+              <View style={[styles.statIcon, { backgroundColor: "#7C3AED22" }]}>
+                <Text style={{ fontSize: 18 }}>{avgMoodData?.emoji ?? "😐"}</Text>
+              </View>
+              <Text style={[styles.statNum, { color: "#7C3AED" }]}>
+                {avgMoodNum > 0 ? avgMoodNum.toFixed(1) : "—"}
               </Text>
+              <Text style={styles.statLabel}>Avg Mood</Text>
             </View>
-            <View style={styles.moodSummaryRow}>
-              {avgMoodEmoji && (
-                <View style={styles.moodSummaryLeft}>
-                  <Text style={styles.bigEmoji}>{avgMoodEmoji.emoji}</Text>
-                  <Text style={[styles.moodSummaryLabel, { color: colors.foreground }]}>
-                    Usually {avgMoodEmoji.label}
-                  </Text>
+          </View>
+
+          {/* ── Subscription card ────────────────────────────────────────────── */}
+          <View style={styles.proCard}>
+            <LinearGradient
+              colors={["#1A1040", "#2D1B69"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.proGradient}
+            >
+              {/* Left content */}
+              <View style={{ flex: 1 }}>
+                <View style={styles.freePill}>
+                  <Text style={styles.freePillText}>FREE PLAN</Text>
                 </View>
-              )}
-              <View style={styles.moodSummaryRight}>
-                <Text style={[styles.moodSummaryHint, { color: colors.mutedForeground }]}>
-                  Based on {totalEntries}{" "}
-                  {totalEntries === 1 ? "entry" : "entries"}. Keep tracking to
-                  see richer insights.
+                <Text style={styles.proTitle}>Upgrade to Pro</Text>
+                <Text style={styles.proSubtitle}>
+                  Unlock AI insights, unlimited history & guided programs
                 </Text>
+                <View style={styles.proFeatures}>
+                  {["Advanced analytics", "AI coaching", "Sleep tracker"].map((f) => (
+                    <View key={f} style={styles.proFeatureRow}>
+                      <Feather name="check" size={12} color="#A78BFA" />
+                      <Text style={styles.proFeatureText}>{f}</Text>
+                    </View>
+                  ))}
+                </View>
               </View>
-            </View>
-          </View>
-        )}
 
-        {/* Settings */}
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.cardHeader}>
-            <View style={[styles.cardIcon, { backgroundColor: "#7C3AED20" }]}>
-              <Feather name="settings" size={18} color="#7C3AED" />
-            </View>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-              Preferences
+              {/* Upgrade button */}
+              <View style={{ alignItems: "center", justifyContent: "center", paddingLeft: 16 }}>
+                <TouchableOpacity
+                  onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)}
+                  activeOpacity={0.88}
+                  style={styles.upgradeBtn}
+                >
+                  <LinearGradient
+                    colors={["#6C63FF", "#A78BFA"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.upgradeBtnGrad}
+                  >
+                    <Text style={styles.upgradeBtnText}>Upgrade</Text>
+                    <Text style={styles.upgradeBtnPrice}>$4.99/mo</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
+
+              {/* Stars decoration */}
+              <View style={styles.starsDeco}>
+                {["✦", "✦", "✦"].map((s, i) => (
+                  <Text key={i} style={[styles.star, { opacity: 0.4 - i * 0.1, fontSize: 10 - i * 2 }]}>{s}</Text>
+                ))}
+              </View>
+            </LinearGradient>
+          </View>
+
+          {/* ── Notifications & Reminders ─────────────────────────────────────── */}
+          <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Notifications</Text>
+
+            <ToggleRow
+              icon="bell"
+              iconColor="#6C63FF"
+              label="Push Notifications"
+              subtitle="Daily check-in prompts and insights"
+              value={notifications}
+              onChange={setNotifications}
+              colors={colors}
+            />
+            <ToggleRow
+              icon="clock"
+              iconColor="#7C3AED"
+              label="Daily Reminders"
+              subtitle="Remind me to check in each day"
+              value={reminders}
+              onChange={setReminders}
+              colors={colors}
+              noBorder
+            />
+          </View>
+
+          {/* ── Appearance ───────────────────────────────────────────────────── */}
+          <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Appearance</Text>
+
+            <ToggleRow
+              icon="moon"
+              iconColor="#8B5CF6"
+              label="Dark Mode"
+              subtitle="Easier on the eyes at night"
+              value={darkMode}
+              onChange={setDarkMode}
+              colors={colors}
+              noBorder
+            />
+          </View>
+
+          {/* ── Privacy & Data ────────────────────────────────────────────────── */}
+          <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Privacy & Data</Text>
+
+            <ChevronRow
+              icon="lock"
+              iconColor="#6C63FF"
+              label="Privacy Settings"
+              subtitle="Control who sees your data"
+              colors={colors}
+            />
+            <ChevronRow
+              icon="download"
+              iconColor="#7C3AED"
+              label="Export My Data"
+              subtitle="Download all your entries"
+              colors={colors}
+            />
+            <ChevronRow
+              icon="shield"
+              iconColor="#A78BFA"
+              label="Data & Security"
+              subtitle="How we protect your information"
+              colors={colors}
+              noBorder
+            />
+          </View>
+
+          {/* ── Support ──────────────────────────────────────────────────────── */}
+          <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Support</Text>
+
+            <ChevronRow
+              icon="help-circle"
+              iconColor="#6C63FF"
+              label="Help & FAQ"
+              colors={colors}
+            />
+            <ChevronRow
+              icon="star"
+              iconColor="#F59E0B"
+              label="Rate MindMate"
+              badgeText="♥ 4.8"
+              badgeColor="#F59E0B"
+              colors={colors}
+            />
+            <ChevronRow
+              icon="message-square"
+              iconColor="#7C3AED"
+              label="Send Feedback"
+              colors={colors}
+              noBorder
+            />
+          </View>
+
+          {/* ── App info ─────────────────────────────────────────────────────── */}
+          <View style={styles.appInfo}>
+            <Text style={styles.appInfoEmoji}>💜</Text>
+            <Text style={[styles.appInfoName, { color: colors.foreground }]}>MindMate</Text>
+            <Text style={[styles.appInfoVersion, { color: colors.mutedForeground }]}>Version 1.0.0 · Free Plan</Text>
+            <Text style={[styles.appInfoTagline, { color: colors.mutedForeground }]}>
+              Your daily mental wellness companion
             </Text>
           </View>
-          <SettingRow
-            label="Daily Reminders"
-            subtitle="Get nudged to check in"
-            value={reminders}
-            onChange={(v) => {
-              setReminders(v);
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            }}
-            colors={colors}
-          />
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
-          <SettingRow
-            label="Weekly Report"
-            subtitle="Summary of your week"
-            value={weeklyReport}
-            onChange={(v) => {
-              setWeeklyReport(v);
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            }}
-            colors={colors}
-          />
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
-          <SettingRow
-            label="Dark Mode"
-            subtitle="Easy on the eyes at night"
-            value={darkMode}
-            onChange={(v) => {
-              setDarkMode(v);
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            }}
-            colors={colors}
-          />
-        </View>
 
-        {/* About */}
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.foreground, marginBottom: 12 }]}>
-            About MindMate
-          </Text>
-          <Text style={[styles.aboutText, { color: colors.mutedForeground }]}>
-            MindMate is your personal mental wellness companion. Track your
-            moods, journal your thoughts, practice mindfulness, and get
-            AI-powered support — all in one calm, private space.
-          </Text>
-          <View style={[styles.versionBadge, { backgroundColor: colors.secondary }]}>
-            <Text style={[styles.versionText, { color: colors.primary }]}>
-              Version 1.0.0
-            </Text>
-          </View>
+          {/* ── Logout ───────────────────────────────────────────────────────── */}
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+              Alert.alert(
+                "Log Out",
+                "Are you sure you want to log out? Your local data will be preserved.",
+                [
+                  { text: "Cancel", style: "cancel" },
+                  { text: "Log Out", style: "destructive", onPress: () => {} },
+                ]
+              );
+            }}
+            activeOpacity={0.85}
+            style={[styles.logoutBtn, { borderColor: "#FF4D4D30", backgroundColor: "#FF4D4D10" }]}
+          >
+            <Feather name="log-out" size={18} color="#FF4D4D" />
+            <Text style={styles.logoutText}>Log Out</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </View>
   );
 }
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  scrollContent: {
+  hero: {
+    alignItems: "center",
+    paddingBottom: 28,
     paddingHorizontal: 20,
   },
-  profileCard: {
-    borderRadius: 24,
-    padding: 24,
-    alignItems: "center",
-    marginBottom: 20,
-  },
   avatarRing: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: "rgba(255,255,255,0.25)",
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: "rgba(255,255,255,0.28)",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
+    padding: 4,
   },
   avatarInner: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: "#fff",
+    width: "100%",
+    height: "100%",
+    borderRadius: 44,
     alignItems: "center",
     justifyContent: "center",
   },
-  profileName: {
+  avatarEmoji: {
+    fontSize: 40,
+  },
+  heroName: {
+    color: "#fff",
     fontSize: 22,
     fontWeight: "700",
-    color: "#fff",
-    marginBottom: 4,
+    marginBottom: 5,
   },
-  profileSubtitle: {
+  memberRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    marginBottom: 14,
+  },
+  memberSince: {
+    color: "rgba(255,255,255,0.72)",
     fontSize: 13,
-    color: "rgba(255,255,255,0.75)",
-    marginBottom: 20,
+  },
+  editPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#fff",
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    borderRadius: 20,
+  },
+  editPillText: {
+    color: "#6C63FF",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  body: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
   },
   statsRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 24,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-  },
-  stat: {
-    alignItems: "center",
-  },
-  statNumber: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: "#fff",
-  },
-  statLabel: {
-    fontSize: 12,
-    color: "rgba(255,255,255,0.75)",
-    marginTop: 2,
-  },
-  statDivider: {
-    width: 1,
-    height: 32,
-    backgroundColor: "rgba(255,255,255,0.3)",
-  },
-  card: {
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
+    gap: 10,
     marginBottom: 16,
   },
-  cardHeader: {
-    flexDirection: "row",
+  statCard: {
+    flex: 1,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 14,
     alignItems: "center",
-    gap: 10,
-    marginBottom: 14,
+    gap: 6,
   },
-  cardIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+  statIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 2,
   },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: "600",
+  statNum: {
+    fontSize: 20,
+    fontWeight: "700",
   },
-  cardSubtitle: {
-    fontSize: 13,
-    marginBottom: 14,
-    marginTop: -8,
+  statLabel: {
+    fontSize: 11,
+    color: "#9B92C4",
+    fontWeight: "500",
+    textAlign: "center",
   },
-  sleepGoalsRow: {
+  proCard: {
+    borderRadius: 22,
+    overflow: "hidden",
+    marginBottom: 16,
+  },
+  proGradient: {
     flexDirection: "row",
-    gap: 10,
+    padding: 20,
+    position: "relative",
   },
-  sleepGoalChip: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    alignItems: "center",
+  freePill: {
+    backgroundColor: "rgba(108,99,255,0.4)",
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    alignSelf: "flex-start",
+    marginBottom: 10,
   },
-  sleepGoalText: {
-    fontSize: 15,
-    fontWeight: "600",
+  freePillText: {
+    color: "#A78BFA",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1,
   },
-  moodSummaryRow: {
+  proTitle: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "700",
+    marginBottom: 4,
+  },
+  proSubtitle: {
+    color: "rgba(255,255,255,0.65)",
+    fontSize: 12,
+    lineHeight: 18,
+    marginBottom: 12,
+  },
+  proFeatures: {
+    gap: 5,
+  },
+  proFeatureRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 6,
   },
-  moodSummaryLeft: {
+  proFeatureText: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 12,
+  },
+  upgradeBtn: {
+    borderRadius: 18,
+    overflow: "hidden",
+    shadowColor: "#6C63FF",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  upgradeBtnGrad: {
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     alignItems: "center",
     gap: 4,
   },
-  bigEmoji: {
-    fontSize: 40,
+  upgradeBtnText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "700",
   },
-  moodSummaryLabel: {
+  upgradeBtnPrice: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 11,
+  },
+  starsDeco: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    gap: 4,
+  },
+  star: {
+    color: "#fff",
+    textAlign: "right",
+  },
+  section: {
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 4,
+    marginBottom: 12,
+  },
+  sectionTitle: {
     fontSize: 13,
-    fontWeight: "600",
-  },
-  moodSummaryRight: {
-    flex: 1,
-  },
-  moodSummaryHint: {
-    fontSize: 13,
-    lineHeight: 20,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    marginBottom: 10,
+    color: "#9B92C4",
   },
   settingRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: 12,
+    gap: 12,
+  },
+  settingIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
   settingLabel: {
     fontSize: 15,
     fontWeight: "500",
-    marginBottom: 2,
+    marginBottom: 1,
   },
-  settingSubtitle: {
+  settingHint: {
     fontSize: 12,
   },
-  divider: {
-    height: 1,
-    marginVertical: 2,
+  badge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    marginRight: 4,
   },
-  aboutText: {
-    fontSize: 14,
-    lineHeight: 22,
-    marginBottom: 14,
-  },
-  versionBadge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 20,
-  },
-  versionText: {
+  badgeText: {
     fontSize: 12,
-    fontWeight: "500",
+    fontWeight: "600",
+  },
+  appInfo: {
+    alignItems: "center",
+    paddingVertical: 20,
+    gap: 4,
+  },
+  appInfoEmoji: {
+    fontSize: 28,
+    marginBottom: 4,
+  },
+  appInfoName: {
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  appInfoVersion: {
+    fontSize: 12,
+  },
+  appInfoTagline: {
+    fontSize: 12,
+    fontStyle: "italic",
+  },
+  logoutBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: 15,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  logoutText: {
+    color: "#FF4D4D",
+    fontSize: 15,
+    fontWeight: "600",
   },
 });
