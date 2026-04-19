@@ -127,7 +127,10 @@ function ExerciseCard({ exercise }: { exercise: (typeof EXERCISES)[0] }) {
         activeOpacity={0.85}
         onPressIn={() => { scale.value = withSpring(0.97); }}
         onPressOut={() => { scale.value = withSpring(1); }}
-        onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          router.push("/breathing");
+        }}
       >
         <View
           style={[
@@ -263,11 +266,12 @@ export default function HomeScreen() {
           Quick Actions
         </Text>
         <View style={styles.quickActionsGrid}>
+          {/* Breathe — navigates to breathing screen */}
           <TouchableOpacity
             style={[styles.quickAction, { backgroundColor: "#6C63FF" }]}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              router.push("/(tabs)/chat");
+              router.push("/breathing");
             }}
             activeOpacity={0.85}
           >
