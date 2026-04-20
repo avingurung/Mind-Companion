@@ -35,6 +35,18 @@ function RootLayoutNav() {
         options={{ headerShown: false, animation: "slide_from_right" }}
       />
 
+      {/* Sleep tracker */}
+      <Stack.Screen
+        name="sleep"
+        options={{ headerShown: false, animation: "slide_from_right" }}
+      />
+
+      {/* Journal */}
+      <Stack.Screen
+        name="journal"
+        options={{ headerShown: false, animation: "slide_from_right" }}
+      />
+
       {/* Modals */}
       <Stack.Screen
         name="checkin"

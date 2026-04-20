@@ -48,7 +48,7 @@ const QUICK_ACTIONS = [
     icon: "book-open",
     label: "Journal",
     color: ["#A78BFA", "#C4B5FD"],
-    route: "/(tabs)/mood",
+    route: "/journal",
   },
   {
     icon: "message-circle",
@@ -60,7 +60,7 @@ const QUICK_ACTIONS = [
     icon: "moon",
     label: "Sleep",
     color: ["#4F46E5", "#6C63FF"],
-    route: "/(tabs)/profile",
+    route: "/sleep",
   },
 ];
 
