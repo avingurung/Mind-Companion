@@ -21,6 +21,7 @@ import Animated, {
   FadeInUp,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
 import { useMoodStore, MoodEntry } from "@/context/MoodContext";
@@ -292,17 +293,17 @@ export default function ProfileScreen() {
           {/* Privacy */}
           <Animated.View entering={FadeInDown.delay(280).springify()} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Privacy & Data</Text>
-            <ChevronRow icon="lock" iconColor="#6C63FF" label="Privacy Settings" subtitle="Control who sees your data" colors={colors} />
-            <ChevronRow icon="download" iconColor="#7C3AED" label="Export My Data" subtitle="Download all your entries" colors={colors} />
-            <ChevronRow icon="shield" iconColor="#A78BFA" label="Data & Security" subtitle="How we protect your information" colors={colors} noBorder />
+            <ChevronRow icon="lock" iconColor="#6C63FF" label="Privacy Settings" subtitle="Control who sees your data" colors={colors} onPress={() => router.push("/settings-pages?page=privacy")} />
+            <ChevronRow icon="download" iconColor="#7C3AED" label="Export My Data" subtitle="Download all your entries" colors={colors} onPress={() => router.push("/settings-pages?page=export")} />
+            <ChevronRow icon="shield" iconColor="#A78BFA" label="Data & Security" subtitle="How we protect your information" colors={colors} noBorder onPress={() => router.push("/settings-pages?page=security")} />
           </Animated.View>
 
           {/* Support */}
           <Animated.View entering={FadeInDown.delay(320).springify()} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Support</Text>
-            <ChevronRow icon="help-circle" iconColor="#6C63FF" label="Help & FAQ" colors={colors} />
-            <ChevronRow icon="star" iconColor="#F59E0B" label="Rate MindMate" badgeText="♥ 4.8" badgeColor="#F59E0B" colors={colors} />
-            <ChevronRow icon="message-square" iconColor="#7C3AED" label="Send Feedback" colors={colors} noBorder />
+            <ChevronRow icon="help-circle" iconColor="#6C63FF" label="Help & FAQ" colors={colors} onPress={() => router.push("/settings-pages?page=help")} />
+            <ChevronRow icon="star" iconColor="#F59E0B" label="Rate MindMate" badgeText="♥ 4.8" badgeColor="#F59E0B" colors={colors} onPress={() => router.push("/settings-pages?page=rate")} />
+            <ChevronRow icon="message-square" iconColor="#7C3AED" label="Send Feedback" colors={colors} noBorder onPress={() => router.push("/settings-pages?page=feedback")} />
           </Animated.View>
 
           {/* App info */}

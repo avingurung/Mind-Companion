@@ -29,6 +29,12 @@ function RootLayoutNav() {
       {/* Main app */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 
+      {/* Settings sub-pages */}
+      <Stack.Screen
+        name="settings-pages"
+        options={{ headerShown: false, animation: "slide_from_right" }}
+      />
+
       {/* Modals */}
       <Stack.Screen
         name="checkin"
