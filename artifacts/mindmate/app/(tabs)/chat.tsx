@@ -1,9 +1,4 @@
-import React, {
-  useState,
-  useRef,
-  useCallback,
-  useEffect,
-} from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -13,6 +8,7 @@ import {
   TextInput,
   Platform,
   ScrollView,
+  Dimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
@@ -25,16 +21,18 @@ import Animated, {
   withSequence,
   withRepeat,
   withDelay,
+  withSpring,
   Easing,
   FadeInUp,
   FadeInLeft,
   FadeInRight,
+  FadeInDown,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-
 import { useColors } from "@/hooks/useColors";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
 type Message = {
   id: string;
   role: "user" | "assistant";
@@ -42,17 +40,15 @@ type Message = {
   timestamp: Date;
 };
 
-// ─── Suggestion chips ─────────────────────────────────────────────────────────
 const SUGGESTIONS = [
-  "I feel anxious",
-  "I can't sleep",
-  "I need motivation",
-  "I feel overwhelmed",
-  "I'm feeling sad",
-  "Help me calm down",
+  { text: "I feel anxious", emoji: "😰" },
+  { text: "I can't sleep", emoji: "🌙" },
+  { text: "I need motivation", emoji: "⚡" },
+  { text: "I feel overwhelmed", emoji: "😮‍💨" },
+  { text: "I'm feeling sad", emoji: "💙" },
+  { text: "Help me calm down", emoji: "🌬️" },
 ];
 
-// ─── Starter message ──────────────────────────────────────────────────────────
 const STARTER: Message = {
   id: "0",
   role: "assistant",
@@ -60,10 +56,8 @@ const STARTER: Message = {
   timestamp: new Date(),
 };
 
-// ─── AI responses ─────────────────────────────────────────────────────────────
 function getAIResponse(msg: string): string {
   const t = msg.toLowerCase();
-
   if (t.includes("anxious") || t.includes("anxiety") || t.includes("panic") || t.includes("worried") || t.includes("nervous")) {
     return "I hear you — anxiety can feel really overwhelming. You're not alone in this. 💜\n\nTry this right now: breathe in slowly for 4 counts, hold for 4, then exhale for 4. Repeat three times. This activates your body's calming response.\n\nWhat's making you feel anxious? Talking about it often helps.";
   }
@@ -97,12 +91,10 @@ function getAIResponse(msg: string): string {
   return "Thank you for trusting me with that. Your feelings are always valid here, no matter what. 💜\n\nI'm fully present with you. Would you like to try a calming exercise together, or would you prefer to keep talking? There's no rush — I'm listening.";
 }
 
-// ─── Format timestamp ─────────────────────────────────────────────────────────
 function formatTime(date: Date): string {
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-// ─── Typing indicator ─────────────────────────────────────────────────────────
 function TypingDots() {
   const dot1 = useSharedValue(0);
   const dot2 = useSharedValue(0);
@@ -110,20 +102,16 @@ function TypingDots() {
 
   useEffect(() => {
     const bounce = (sv: typeof dot1, delay: number) => {
-      sv.value = withDelay(
-        delay,
-        withRepeat(
-          withSequence(
-            withTiming(-6, { duration: 300, easing: Easing.out(Easing.quad) }),
-            withTiming(0, { duration: 300, easing: Easing.in(Easing.quad) })
-          ),
-          -1
-        )
-      );
+      sv.value = withDelay(delay, withRepeat(
+        withSequence(
+          withTiming(-7, { duration: 280, easing: Easing.out(Easing.quad) }),
+          withTiming(0,  { duration: 280, easing: Easing.in(Easing.quad) })
+        ), -1
+      ));
     };
     bounce(dot1, 0);
-    bounce(dot2, 150);
-    bounce(dot3, 300);
+    bounce(dot2, 140);
+    bounce(dot3, 280);
   }, []);
 
   const d1Style = useAnimatedStyle(() => ({ transform: [{ translateY: dot1.value }] }));
@@ -139,128 +127,117 @@ function TypingDots() {
   );
 }
 
-// ─── Message bubble ───────────────────────────────────────────────────────────
 function MessageBubble({ message, colors }: { message: Message; colors: ReturnType<typeof useColors> }) {
   const isUser = message.role === "user";
 
   return (
     <Animated.View
-      entering={isUser ? FadeInRight.duration(250).springify() : FadeInLeft.duration(250).springify()}
+      entering={isUser ? FadeInRight.duration(280).springify() : FadeInLeft.duration(280).springify()}
       style={[styles.messageRow, isUser ? styles.userRow : styles.assistantRow]}
     >
-      {/* AI avatar */}
       {!isUser && (
-        <LinearGradient
-          colors={["#6C63FF", "#A78BFA"]}
-          style={styles.aiAvatar}
-        >
-          <Text style={{ fontSize: 13 }}>💜</Text>
+        <LinearGradient colors={["#6C63FF", "#9B5CF6"]} style={styles.aiAvatar}>
+          <Text style={{ fontSize: 14 }}>💜</Text>
         </LinearGradient>
       )}
 
       <View style={[styles.bubbleCol, isUser && { alignItems: "flex-end" }]}>
-        <View
-          style={[
-            styles.bubble,
-            isUser
-              ? [styles.userBubble, { backgroundColor: colors.primary }]
-              : [styles.aiBubble, { backgroundColor: "#fff", borderColor: "#EDE9FF" }],
-          ]}
-        >
-          <Text
-            style={[
-              styles.bubbleText,
-              { color: isUser ? "#fff" : "#1A1040" },
-            ]}
+        {isUser ? (
+          <LinearGradient
+            colors={["#6C63FF", "#8B5CF6"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.bubble, styles.userBubble]}
           >
-            {message.content}
-          </Text>
-        </View>
+            <Text style={[styles.bubbleText, { color: "#fff" }]}>{message.content}</Text>
+          </LinearGradient>
+        ) : (
+          <View style={[styles.bubble, styles.aiBubble]}>
+            <Text style={[styles.bubbleText, { color: "#1A1040" }]}>{message.content}</Text>
+          </View>
+        )}
         <Text style={[styles.timeText, { color: colors.mutedForeground, alignSelf: isUser ? "flex-end" : "flex-start" }]}>
           {formatTime(message.timestamp)}
         </Text>
       </View>
+
+      {isUser && (
+        <View style={styles.userAvatar}>
+          <Text style={{ fontSize: 14 }}>😊</Text>
+        </View>
+      )}
     </Animated.View>
   );
 }
 
-// ─── Main screen ──────────────────────────────────────────────────────────────
 export default function ChatScreen() {
-  const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const [messages, setMessages] = useState<Message[]>([STARTER]);
-  const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const colors      = useColors();
+  const insets      = useSafeAreaInsets();
+  const [messages, setMessages]           = useState<Message[]>([STARTER]);
+  const [input, setInput]                 = useState("");
+  const [isLoading, setIsLoading]         = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(true);
+  const [inputFocused, setInputFocused]   = useState(false);
   const flatListRef = useRef<FlatList>(null);
 
-  const topPadding = Platform.OS === "web" ? 67 : insets.top;
+  const topPadding  = Platform.OS === "web" ? 67 : insets.top;
   const bottomInset = Platform.OS === "web" ? 34 : insets.bottom;
 
+  const sendBtnScale = useSharedValue(1);
+  const sendBtnStyle = useAnimatedStyle(() => ({ transform: [{ scale: sendBtnScale.value }] }));
+
   const scrollToBottom = useCallback(() => {
-    setTimeout(() => {
-      flatListRef.current?.scrollToEnd({ animated: true });
-    }, 80);
+    setTimeout(() => { flatListRef.current?.scrollToEnd({ animated: true }); }, 80);
   }, []);
 
-  const sendMessage = useCallback(
-    (text?: string) => {
-      const content = (text ?? input).trim();
-      if (!content || isLoading) return;
+  const sendMessage = useCallback((text?: string) => {
+    const content = (text ?? input).trim();
+    if (!content || isLoading) return;
 
-      const userMsg: Message = {
-        id: Date.now().toString(),
-        role: "user",
-        content,
-        timestamp: new Date(),
-      };
+    sendBtnScale.value = withSequence(withSpring(0.85, { damping: 8 }), withSpring(1, { damping: 12 }));
 
-      setMessages((prev) => [...prev, userMsg]);
-      setInput("");
-      setShowSuggestions(false);
-      setIsLoading(true);
+    const userMsg: Message = { id: Date.now().toString(), role: "user", content, timestamp: new Date() };
+    setMessages((prev) => [...prev, userMsg]);
+    setInput("");
+    setShowSuggestions(false);
+    setIsLoading(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    scrollToBottom();
+
+    const delay = 900 + Math.random() * 600;
+    setTimeout(() => {
+      const reply = getAIResponse(content);
+      setMessages((prev) => [...prev, { id: (Date.now() + 1).toString(), role: "assistant", content: reply, timestamp: new Date() }]);
+      setIsLoading(false);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       scrollToBottom();
+    }, delay);
+  }, [input, isLoading, scrollToBottom]);
 
-      const delay = 900 + Math.random() * 600;
-      setTimeout(() => {
-        const reply = getAIResponse(content);
-        setMessages((prev) => [
-          ...prev,
-          { id: (Date.now() + 1).toString(), role: "assistant", content: reply, timestamp: new Date() },
-        ]);
-        setIsLoading(false);
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        scrollToBottom();
-      }, delay);
-    },
-    [input, isLoading, scrollToBottom]
-  );
-
-  const handleSuggestion = useCallback(
-    (s: string) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      sendMessage(s);
-    },
-    [sendMessage]
-  );
+  const handleSuggestion = useCallback((s: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    sendMessage(s);
+  }, [sendMessage]);
 
   return (
     <View style={{ flex: 1, backgroundColor: "#F5F3FF" }}>
       {/* Header */}
       <LinearGradient
-        colors={["#6C63FF", "#8B7FFF"]}
+        colors={["#3B35B0", "#6C63FF", "#8B7FFF"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={[styles.header, { paddingTop: topPadding + 10 }]}
       >
+        {/* Header decorative circle */}
+        <View style={styles.headerDecor} />
+
         <View style={styles.headerLeft}>
-          <LinearGradient
-            colors={["rgba(255,255,255,0.35)", "rgba(255,255,255,0.15)"]}
-            style={styles.headerAvatar}
-          >
-            <Text style={{ fontSize: 20 }}>💜</Text>
-          </LinearGradient>
+          <View style={styles.headerAvatarWrapper}>
+            <LinearGradient colors={["rgba(255,255,255,0.3)", "rgba(255,255,255,0.15)"]} style={styles.headerAvatar}>
+              <Text style={{ fontSize: 22 }}>💜</Text>
+            </LinearGradient>
+            <View style={styles.headerOnlineDot} />
+          </View>
           <View>
             <Text style={styles.headerTitle}>MindMate AI</Text>
             <View style={styles.onlinePill}>
@@ -269,6 +246,7 @@ export default function ChatScreen() {
             </View>
           </View>
         </View>
+
         <TouchableOpacity
           style={styles.headerAction}
           onPress={() => {
@@ -282,39 +260,35 @@ export default function ChatScreen() {
         </TouchableOpacity>
       </LinearGradient>
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding"
-        keyboardVerticalOffset={0}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={0}>
+
         {/* Message list */}
         <FlatList
           ref={flatListRef}
           data={messages}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <MessageBubble message={item} colors={colors} />
-          )}
-          contentContainerStyle={[
-            styles.messageList,
-            { paddingBottom: 12 },
-          ]}
+          renderItem={({ item }) => <MessageBubble message={item} colors={colors} />}
+          contentContainerStyle={[styles.messageList, { paddingBottom: 12 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={scrollToBottom}
+          ListHeaderComponent={
+            showSuggestions && messages.length === 1 ? (
+              <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.welcomeCard}>
+                <LinearGradient colors={["#EDE9FF", "#F5F3FF"]} style={styles.welcomeCardInner}>
+                  <Text style={styles.welcomeCardTitle}>How can I help? 💜</Text>
+                  <Text style={styles.welcomeCardSub}>I'm here to listen, support, and guide you through whatever you're feeling.</Text>
+                </LinearGradient>
+              </Animated.View>
+            ) : null
+          }
           ListFooterComponent={
             isLoading ? (
-              <Animated.View
-                entering={FadeInLeft.duration(200)}
-                style={[styles.messageRow, styles.assistantRow]}
-              >
-                <LinearGradient
-                  colors={["#6C63FF", "#A78BFA"]}
-                  style={styles.aiAvatar}
-                >
-                  <Text style={{ fontSize: 13 }}>💜</Text>
+              <Animated.View entering={FadeInLeft.duration(200)} style={[styles.messageRow, styles.assistantRow]}>
+                <LinearGradient colors={["#6C63FF", "#9B5CF6"]} style={styles.aiAvatar}>
+                  <Text style={{ fontSize: 14 }}>💜</Text>
                 </LinearGradient>
-                <View style={[styles.bubble, styles.aiBubble, { backgroundColor: "#fff", borderColor: "#EDE9FF", paddingVertical: 16, paddingHorizontal: 18 }]}>
+                <View style={[styles.bubble, styles.aiBubble, { paddingVertical: 16, paddingHorizontal: 18 }]}>
                   <TypingDots />
                 </View>
               </Animated.View>
@@ -324,99 +298,115 @@ export default function ChatScreen() {
 
         {/* Suggestion chips */}
         {showSuggestions && (
-          <View style={styles.suggestionsOuter}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.suggestionsScroll}
-            >
+          <Animated.View entering={FadeInUp.delay(100).springify()} style={styles.suggestionsOuter}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestionsScroll}>
               {SUGGESTIONS.map((s) => (
                 <TouchableOpacity
-                  key={s}
-                  onPress={() => handleSuggestion(s)}
+                  key={s.text}
+                  onPress={() => handleSuggestion(s.text)}
                   activeOpacity={0.78}
                   style={styles.chip}
                 >
-                  <Text style={styles.chipText}>{s}</Text>
+                  <Text style={styles.chipEmoji}>{s.emoji}</Text>
+                  <Text style={styles.chipText}>{s.text}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
-          </View>
+          </Animated.View>
         )}
 
         {/* Input bar */}
-        <View
-          style={[
-            styles.inputBar,
-            {
-              borderTopColor: "#E8E4FF",
-              paddingBottom: bottomInset > 0 ? bottomInset + 60 : 76,
-            },
-          ]}
-        >
-          <TextInput
-            style={[
-              styles.textInput,
-              { color: colors.foreground, borderColor: "#DDD8FF" },
-            ]}
-            placeholder="Share how you're feeling..."
-            placeholderTextColor="#B8B0E8"
-            value={input}
-            onChangeText={setInput}
-            onSubmitEditing={() => sendMessage()}
-            returnKeyType="send"
-            multiline
-            maxLength={500}
-          />
-          <TouchableOpacity
-            onPress={() => sendMessage()}
-            disabled={!input.trim() || isLoading}
-            activeOpacity={0.85}
-            style={[
-              styles.sendBtn,
-              { backgroundColor: input.trim() && !isLoading ? "#6C63FF" : "#DDD8FF" },
-            ]}
-          >
-            <Feather
-              name="send"
-              size={17}
-              color={input.trim() && !isLoading ? "#fff" : "#B8B0E8"}
+        <View style={[
+          styles.inputBar,
+          inputFocused && { borderTopColor: "#6C63FF40" },
+          { paddingBottom: bottomInset > 0 ? bottomInset + 60 : 76 },
+        ]}>
+          <View style={[styles.inputWrapper, inputFocused && { borderColor: "#6C63FF", borderWidth: 1.5 }]}>
+            <TextInput
+              style={[styles.textInput, { color: colors.foreground }]}
+              placeholder="Share how you're feeling..."
+              placeholderTextColor="#C4BEE8"
+              value={input}
+              onChangeText={setInput}
+              onSubmitEditing={() => sendMessage()}
+              onFocus={() => setInputFocused(true)}
+              onBlur={() => setInputFocused(false)}
+              returnKeyType="send"
+              multiline
+              maxLength={500}
             />
-          </TouchableOpacity>
+          </View>
+          <Animated.View style={sendBtnStyle}>
+            <TouchableOpacity
+              onPress={() => sendMessage()}
+              disabled={!input.trim() || isLoading}
+              activeOpacity={0.85}
+            >
+              <LinearGradient
+                colors={input.trim() && !isLoading ? ["#6C63FF", "#8B5CF6"] : ["#E8E4FF", "#E8E4FF"]}
+                style={styles.sendBtn}
+              >
+                <Feather name="send" size={17} color={input.trim() && !isLoading ? "#fff" : "#C4BEE8"} />
+              </LinearGradient>
+            </TouchableOpacity>
+          </Animated.View>
         </View>
+
       </KeyboardAvoidingView>
     </View>
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingBottom: 18,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    overflow: "hidden",
+  },
+  headerDecor: {
+    position: "absolute",
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    top: -60,
+    right: -30,
   },
   headerLeft: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
   },
+  headerAvatarWrapper: { position: "relative" },
   headerAvatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.35)",
+    borderColor: "rgba(255,255,255,0.3)",
+  },
+  headerOnlineDot: {
+    position: "absolute",
+    bottom: 1,
+    right: 1,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: "#4ade80",
+    borderWidth: 2,
+    borderColor: "#6C63FF",
   },
   headerTitle: {
     color: "#fff",
     fontSize: 18,
-    fontWeight: "700",
-    marginBottom: 2,
+    fontWeight: "800",
+    marginBottom: 3,
+    letterSpacing: -0.3,
   },
   onlinePill: {
     flexDirection: "row",
@@ -430,67 +420,104 @@ const styles = StyleSheet.create({
     backgroundColor: "#4ade80",
   },
   onlineLabel: {
-    color: "rgba(255,255,255,0.82)",
+    color: "rgba(255,255,255,0.8)",
     fontSize: 12,
+    fontWeight: "500",
   },
   headerAction: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.2)",
     alignItems: "center",
     justifyContent: "center",
   },
   messageList: {
-    paddingHorizontal: 14,
-    paddingTop: 14,
+    paddingHorizontal: 16,
+    paddingTop: 16,
     gap: 4,
+  },
+  welcomeCard: {
+    borderRadius: 20,
+    overflow: "hidden",
+    marginBottom: 16,
+  },
+  welcomeCardInner: {
+    padding: 18,
+    alignItems: "center",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#DDD8FF",
+  },
+  welcomeCardTitle: {
+    fontSize: 17,
+    fontWeight: "800",
+    color: "#3B35B0",
+    marginBottom: 6,
+    letterSpacing: -0.3,
+  },
+  welcomeCardSub: {
+    fontSize: 13,
+    color: "#7C70C4",
+    textAlign: "center",
+    lineHeight: 20,
   },
   messageRow: {
     flexDirection: "row",
     alignItems: "flex-end",
     gap: 8,
-    marginBottom: 6,
+    marginBottom: 8,
   },
-  userRow: {
-    justifyContent: "flex-end",
-  },
-  assistantRow: {
-    justifyContent: "flex-start",
-  },
+  userRow: { justifyContent: "flex-end" },
+  assistantRow: { justifyContent: "flex-start" },
   aiAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
-    marginBottom: 18,
+    marginBottom: 20,
+  },
+  userAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#EDE9FF",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    marginBottom: 20,
   },
   bubbleCol: {
-    maxWidth: "76%",
-    gap: 3,
+    maxWidth: "72%",
+    gap: 4,
   },
   bubble: {
-    padding: 12,
-    paddingHorizontal: 15,
+    padding: 13,
+    paddingHorizontal: 16,
   },
   userBubble: {
-    borderRadius: 20,
-    borderBottomRightRadius: 5,
+    borderRadius: 22,
+    borderBottomRightRadius: 6,
   },
   aiBubble: {
-    borderRadius: 20,
-    borderBottomLeftRadius: 5,
+    borderRadius: 22,
+    borderBottomLeftRadius: 6,
+    backgroundColor: "#fff",
     borderWidth: 1,
+    borderColor: "#EDE9FF",
   },
   bubbleText: {
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 23,
   },
   timeText: {
     fontSize: 11,
     marginHorizontal: 4,
+    fontWeight: "400",
   },
   typingDots: {
     flexDirection: "row",
@@ -507,22 +534,31 @@ const styles = StyleSheet.create({
   suggestionsOuter: {
     borderTopWidth: 1,
     borderTopColor: "#EDE9FF",
-    paddingVertical: 10,
+    paddingVertical: 12,
     backgroundColor: "#FAF8FF",
   },
   suggestionsScroll: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     gap: 8,
     flexDirection: "row",
   },
   chip: {
-    backgroundColor: "#EDE9FF",
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#fff",
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderWidth: 1,
     borderColor: "#DDD8FF",
+    shadowColor: "#6C63FF",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
+  chipEmoji: { fontSize: 14 },
   chipText: {
     color: "#6C63FF",
     fontSize: 13,
@@ -532,26 +568,31 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-end",
     paddingHorizontal: 14,
-    paddingTop: 10,
+    paddingTop: 12,
     borderTopWidth: 1,
+    borderTopColor: "#EDE9FF",
     gap: 10,
     backgroundColor: "#FAF8FF",
   },
-  textInput: {
+  inputWrapper: {
     flex: 1,
-    borderWidth: 1.5,
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
+    borderWidth: 1,
+    borderColor: "#DDD8FF",
+    borderRadius: 26,
+    backgroundColor: "#fff",
+    paddingHorizontal: 4,
+  },
+  textInput: {
+    paddingHorizontal: 14,
+    paddingTop: 11,
+    paddingBottom: 11,
     fontSize: 15,
     maxHeight: 100,
-    backgroundColor: "#fff",
   },
   sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     alignItems: "center",
     justifyContent: "center",
   },

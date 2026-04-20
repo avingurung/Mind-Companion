@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -16,7 +17,19 @@ const queryClient = new QueryClient();
 function RootLayoutNav() {
   return (
     <Stack>
+      {/* Entry point — checks onboarding status and redirects */}
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+
+      {/* Onboarding */}
+      <Stack.Screen
+        name="welcome"
+        options={{ headerShown: false, animation: "fade" }}
+      />
+
+      {/* Main app */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+
+      {/* Modals */}
       <Stack.Screen
         name="checkin"
         options={{
@@ -39,6 +52,7 @@ function RootLayoutNav() {
 
 export default function RootLayout() {
   useEffect(() => {
+    // Hide splash once layout is ready; the index screen handles routing
     SplashScreen.hideAsync();
   }, []);
 
