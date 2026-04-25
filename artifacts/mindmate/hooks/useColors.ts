@@ -1,24 +1,29 @@
-import { useColorScheme } from "react-native";
-
 import colors from "@/constants/colors";
+import { spacing } from "@/constants/spacing";
+import { radius } from "@/constants/radius";
+import { shadows } from "@/constants/shadows";
+import { textPresets, fontSize, fontWeight } from "@/constants/typography";
 
-/**
- * Returns the design tokens for the current color scheme.
- *
- * The returned object contains all color tokens for the active palette
- * plus scheme-independent values like `radius`.
- *
- * Falls back to the light palette when no dark key is defined in
- * constants/colors.ts (the scaffold ships light-only by default).
- * When a sibling web artifact's dark tokens are synced into a `dark`
- * key, this hook will automatically switch palettes based on the
- * device's appearance setting.
- */
 export function useColors() {
-  const scheme = useColorScheme();
-  const palette =
-    scheme === "dark" && "dark" in colors
-      ? (colors as Record<string, typeof colors.light>).dark
-      : colors.light;
-  return { ...palette, radius: colors.radius };
+  const palette = (colors as Record<string, typeof colors.light>).dark;
+
+  return {
+    ...palette,
+    // Keep legacy `radius` scalar (used by old screens as colors.radius)
+    radius: colors.radius,
+  };
+}
+
+/** Returns the full design-system theme (colors + spacing + radius + shadows + typography). */
+export function useTheme() {
+  const palette = (colors as Record<string, typeof colors.light>).dark;
+
+  return {
+    colors: { ...palette, radius: colors.radius },
+    spacing,
+    radius,
+    shadows,
+    typography: { textPresets, fontSize, fontWeight },
+    isDark: true,
+  };
 }

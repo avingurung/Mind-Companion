@@ -182,11 +182,11 @@ function FeaturePill({
       <View
         style={[
           styles.featurePill,
-          { borderColor: accentColor + "45", backgroundColor: accentColor + "20" },
+          { borderColor: accentColor + "BB", backgroundColor: accentColor + "38" },
         ]}
       >
         <View style={[styles.featureDot, { backgroundColor: accentColor }]} />
-        <Text style={[styles.featureText, { color: accentColor }]}>{text}</Text>
+        <Text style={[styles.featureText, { color: "#fff" }]}>{text}</Text>
       </View>
     </Animated.View>
   );

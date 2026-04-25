@@ -9,11 +9,11 @@ import {
   Platform,
   ScrollView,
   Dimensions,
+  KeyboardAvoidingView,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -153,7 +153,7 @@ function MessageBubble({ message, colors }: { message: Message; colors: ReturnTy
           </LinearGradient>
         ) : (
           <View style={[styles.bubble, styles.aiBubble]}>
-            <Text style={[styles.bubbleText, { color: "#1A1040" }]}>{message.content}</Text>
+            <Text style={[styles.bubbleText, { color: "#E8E4FF" }]}>{message.content}</Text>
           </View>
         )}
         <Text style={[styles.timeText, { color: colors.mutedForeground, alignSelf: isUser ? "flex-end" : "flex-start" }]}>
@@ -220,15 +220,14 @@ export default function ChatScreen() {
   }, [sendMessage]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#F5F3FF" }}>
+    <View style={{ flex: 1, backgroundColor: "#0D0825" }}>
       {/* Header */}
       <LinearGradient
-        colors={["#3B35B0", "#6C63FF", "#8B7FFF"]}
+        colors={["#1A1040", "#2D1B69", "#6C63FF"]}
         start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
+        end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: topPadding + 10 }]}
       >
-        {/* Header decorative circle */}
         <View style={styles.headerDecor} />
 
         <View style={styles.headerLeft}>
@@ -275,10 +274,10 @@ export default function ChatScreen() {
           ListHeaderComponent={
             showSuggestions && messages.length === 1 ? (
               <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.welcomeCard}>
-                <LinearGradient colors={["#EDE9FF", "#F5F3FF"]} style={styles.welcomeCardInner}>
+                <View style={styles.welcomeCardInner}>
                   <Text style={styles.welcomeCardTitle}>How can I help? 💜</Text>
                   <Text style={styles.welcomeCardSub}>I'm here to listen, support, and guide you through whatever you're feeling.</Text>
-                </LinearGradient>
+                </View>
               </Animated.View>
             ) : null
           }
@@ -318,14 +317,14 @@ export default function ChatScreen() {
         {/* Input bar */}
         <View style={[
           styles.inputBar,
-          inputFocused && { borderTopColor: "#6C63FF40" },
+          inputFocused && { borderTopColor: "rgba(108,99,255,0.4)" },
           { paddingBottom: bottomInset > 0 ? bottomInset + 60 : 76 },
         ]}>
           <View style={[styles.inputWrapper, inputFocused && { borderColor: "#6C63FF", borderWidth: 1.5 }]}>
             <TextInput
-              style={[styles.textInput, { color: colors.foreground }]}
+              style={[styles.textInput, { color: "#E8E4FF" }]}
               placeholder="Share how you're feeling..."
-              placeholderTextColor="#C4BEE8"
+              placeholderTextColor="rgba(167,139,250,0.5)"
               value={input}
               onChangeText={setInput}
               onSubmitEditing={() => sendMessage()}
@@ -343,10 +342,10 @@ export default function ChatScreen() {
               activeOpacity={0.85}
             >
               <LinearGradient
-                colors={input.trim() && !isLoading ? ["#6C63FF", "#8B5CF6"] : ["#E8E4FF", "#E8E4FF"]}
+                colors={input.trim() && !isLoading ? ["#6C63FF", "#8B5CF6"] : ["rgba(255,255,255,0.08)", "rgba(255,255,255,0.08)"]}
                 style={styles.sendBtn}
               >
-                <Feather name="send" size={17} color={input.trim() && !isLoading ? "#fff" : "#C4BEE8"} />
+                <Feather name="send" size={17} color={input.trim() && !isLoading ? "#fff" : "rgba(167,139,250,0.4)"} />
               </LinearGradient>
             </TouchableOpacity>
           </Animated.View>
@@ -449,18 +448,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#DDD8FF",
+    borderColor: "rgba(167,139,250,0.2)",
+    backgroundColor: "rgba(108,99,255,0.12)",
   },
   welcomeCardTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#3B35B0",
+    color: "#C4B5FD",
     marginBottom: 6,
     letterSpacing: -0.3,
   },
   welcomeCardSub: {
     fontSize: 13,
-    color: "#7C70C4",
+    color: "rgba(196,181,253,0.7)",
     textAlign: "center",
     lineHeight: 20,
   },
@@ -485,7 +485,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: "#EDE9FF",
+    backgroundColor: "rgba(108,99,255,0.25)",
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -506,9 +506,9 @@ const styles = StyleSheet.create({
   aiBubble: {
     borderRadius: 22,
     borderBottomLeftRadius: 6,
-    backgroundColor: "#fff",
+    backgroundColor: "rgba(255,255,255,0.08)",
     borderWidth: 1,
-    borderColor: "#EDE9FF",
+    borderColor: "rgba(167,139,250,0.2)",
   },
   bubbleText: {
     fontSize: 15,
@@ -533,9 +533,9 @@ const styles = StyleSheet.create({
   },
   suggestionsOuter: {
     borderTopWidth: 1,
-    borderTopColor: "#EDE9FF",
+    borderTopColor: "rgba(167,139,250,0.15)",
     paddingVertical: 12,
-    backgroundColor: "#FAF8FF",
+    backgroundColor: "rgba(255,255,255,0.03)",
   },
   suggestionsScroll: {
     paddingHorizontal: 16,
@@ -546,21 +546,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#fff",
+    backgroundColor: "rgba(108,99,255,0.18)",
     borderRadius: 22,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderWidth: 1,
-    borderColor: "#DDD8FF",
-    shadowColor: "#6C63FF",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
+    borderColor: "rgba(167,139,250,0.25)",
   },
   chipEmoji: { fontSize: 14 },
   chipText: {
-    color: "#6C63FF",
+    color: "#C4B5FD",
     fontSize: 13,
     fontWeight: "600",
   },
@@ -570,16 +565,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#EDE9FF",
+    borderTopColor: "rgba(167,139,250,0.15)",
     gap: 10,
-    backgroundColor: "#FAF8FF",
+    backgroundColor: "rgba(255,255,255,0.03)",
   },
   inputWrapper: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#DDD8FF",
+    borderColor: "rgba(167,139,250,0.25)",
     borderRadius: 26,
-    backgroundColor: "#fff",
+    backgroundColor: "rgba(255,255,255,0.06)",
     paddingHorizontal: 4,
   },
   textInput: {

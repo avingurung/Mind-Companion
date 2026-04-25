@@ -22,6 +22,7 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { useColors } from "@/hooks/useColors";
 import { useMoodStore, MoodEntry } from "@/context/MoodContext";
@@ -123,7 +124,6 @@ export default function ProfileScreen() {
 
   const [notifications, setNotifications] = useState(true);
   const [reminders,     setReminders]     = useState(true);
-  const [darkMode,      setDarkMode]      = useState(false);
 
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : 0;
@@ -135,6 +135,12 @@ export default function ProfileScreen() {
     [history]
   );
   const avgMoodData = avgMoodNum > 0 ? MOODS.find((m) => m.value === Math.round(avgMoodNum)) : null;
+
+  // ✅ DIRECT logout — no Alert, no Haptics, just clears and redirects
+  const handleLogout = async () => {
+    await AsyncStorage.removeItem("mindmate_logged_in");
+    router.push("/login" as any);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -150,13 +156,11 @@ export default function ProfileScreen() {
           end={{ x: 1, y: 1 }}
           style={[styles.hero, { paddingTop: topPadding + 24 }]}
         >
-          {/* Decorative circles */}
           <View style={styles.heroDecor1} />
           <View style={styles.heroDecor2} />
           <View style={styles.heroDecor3} />
 
           <Animated.View entering={FadeInDown.delay(0).springify()} style={{ alignItems: "center" }}>
-            {/* Avatar */}
             <View style={styles.avatarRing}>
               <View style={styles.avatarInner}>
                 <Text style={styles.avatarEmoji}>🧠</Text>
@@ -172,7 +176,10 @@ export default function ProfileScreen() {
 
             <TouchableOpacity
               style={styles.editPill}
-              onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                router.push("/edit-profile");
+              }}
               activeOpacity={0.85}
             >
               <Feather name="edit-2" size={12} color="#6C63FF" />
@@ -220,7 +227,6 @@ export default function ProfileScreen() {
               end={{ x: 1, y: 1 }}
               style={styles.proGradient}
             >
-              {/* Decorative glows */}
               <View style={styles.proGlow1} />
               <View style={styles.proGlow2} />
 
@@ -268,7 +274,6 @@ export default function ProfileScreen() {
                 </TouchableOpacity>
               </View>
 
-              {/* Stars */}
               <View style={styles.starsDeco}>
                 <Text style={[styles.star, { opacity: 0.5, fontSize: 12 }]}>✦</Text>
                 <Text style={[styles.star, { opacity: 0.3, fontSize: 8 }]}>✦</Text>
@@ -326,17 +331,7 @@ export default function ProfileScreen() {
           {/* Logout */}
           <Animated.View entering={FadeInUp.delay(400).springify()}>
             <TouchableOpacity
-              onPress={() => {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-                Alert.alert(
-                  "Log Out",
-                  "Are you sure? Your local data will be preserved.",
-                  [
-                    { text: "Cancel", style: "cancel" },
-                    { text: "Log Out", style: "destructive", onPress: () => {} },
-                  ]
-                );
-              }}
+              onPress={handleLogout}
               activeOpacity={0.85}
               style={[styles.logoutBtn, { borderColor: "#FF4D4D25", backgroundColor: "#FF4D4D08" }]}
             >

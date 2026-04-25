@@ -94,13 +94,13 @@ const CIRCLE_BASE = SVG_SIZE * 0.4;
 
 const PHASE_COLORS: Record<string, [string, string]> = {
   Inhale: ["#6C63FF", "#8B5CF6"],
-  Hold:   ["#A78BFA", "#C4B5FD"],
+  Hold: ["#A78BFA", "#C4B5FD"],
   Exhale: ["#4F46E5", "#6C63FF"],
 };
 
 const PHASE_HINTS: Record<string, string> = {
   Inhale: "Breathe in slowly through nose",
-  Hold:   "Hold gently, stay still",
+  Hold: "Hold gently, stay still",
   Exhale: "Release slowly through mouth",
 };
 
@@ -121,7 +121,10 @@ export default function BreathingScreen() {
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [countdown, setCountdown] = useState(0);
   const [sessionSecs, setSessionSecs] = useState(0);
-  const [activeColors, setActiveColors] = useState<[string, string]>(["#6C63FF", "#8B5CF6"]);
+  const [activeColors, setActiveColors] = useState<[string, string]>([
+    "#6C63FF",
+    "#8B5CF6",
+  ]);
 
   const exercise = EXERCISES[exerciseIdx];
   const phase = exercise.phases[phaseIdx];
@@ -132,7 +135,9 @@ export default function BreathingScreen() {
   const phaseStartRef = useRef(0);
   const pausedElapsedRef = useRef(0);
   const phaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const sessionIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const sessionIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
+    null,
+  );
   const tickIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const circleScale = useSharedValue(0.52);
@@ -157,18 +162,18 @@ export default function BreathingScreen() {
     glowOpacity.value = withRepeat(
       withSequence(
         withTiming(0.7, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.3, { duration: 1500, easing: Easing.inOut(Easing.ease) })
+        withTiming(0.3, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
       ),
       -1,
-      false
+      false,
     );
     outerRingScale.value = withRepeat(
       withSequence(
         withTiming(1.08, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
-        withTiming(1.0, { duration: 1500, easing: Easing.inOut(Easing.ease) })
+        withTiming(1.0, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
       ),
       -1,
-      false
+      false,
     );
   }, []);
 
@@ -192,11 +197,15 @@ export default function BreathingScreen() {
 
     circleScale.value = withTiming(ph.toScale, {
       duration: remainingMs,
-      easing: ph.name === "Hold" ? Easing.linear : Easing.bezier(0.4, 0.0, 0.2, 1.0),
+      easing:
+        ph.name === "Hold" ? Easing.linear : Easing.bezier(0.4, 0.0, 0.2, 1.0),
     });
 
     ringProgress.value = elapsed / totalMs;
-    ringProgress.value = withTiming(1, { duration: remainingMs, easing: Easing.linear });
+    ringProgress.value = withTiming(1, {
+      duration: remainingMs,
+      easing: Easing.linear,
+    });
 
     phaseStartRef.current = Date.now() - elapsed;
     pausedElapsedRef.current = 0;
@@ -258,28 +267,34 @@ export default function BreathingScreen() {
     router.back();
   }, [stopGlowPulse]);
 
-  const handleSelectExercise = useCallback((idx: number) => {
-    if (idx === exerciseIdx) return;
-    isRunningRef.current = false;
-    setIsRunning(false);
-    stopGlowPulse();
-    if (phaseTimeoutRef.current) clearTimeout(phaseTimeoutRef.current);
-    if (sessionIntervalRef.current) clearInterval(sessionIntervalRef.current);
-    if (tickIntervalRef.current) clearInterval(tickIntervalRef.current);
-    cancelAnimation(circleScale);
-    cancelAnimation(ringProgress);
-    exerciseIdxRef.current = idx;
-    phaseIdxRef.current = 0;
-    pausedElapsedRef.current = 0;
-    setExerciseIdx(idx);
-    setPhaseIdx(0);
-    setSessionSecs(0);
-    setCountdown(EXERCISES[idx].phases[0].duration);
-    setActiveColors(PHASE_COLORS["Inhale"]);
-    circleScale.value = withTiming(0.52, { duration: 600, easing: Easing.out(Easing.cubic) });
-    ringProgress.value = withTiming(0, { duration: 300 });
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, [exerciseIdx, stopGlowPulse]);
+  const handleSelectExercise = useCallback(
+    (idx: number) => {
+      if (idx === exerciseIdx) return;
+      isRunningRef.current = false;
+      setIsRunning(false);
+      stopGlowPulse();
+      if (phaseTimeoutRef.current) clearTimeout(phaseTimeoutRef.current);
+      if (sessionIntervalRef.current) clearInterval(sessionIntervalRef.current);
+      if (tickIntervalRef.current) clearInterval(tickIntervalRef.current);
+      cancelAnimation(circleScale);
+      cancelAnimation(ringProgress);
+      exerciseIdxRef.current = idx;
+      phaseIdxRef.current = 0;
+      pausedElapsedRef.current = 0;
+      setExerciseIdx(idx);
+      setPhaseIdx(0);
+      setSessionSecs(0);
+      setCountdown(EXERCISES[idx].phases[0].duration);
+      setActiveColors(PHASE_COLORS["Inhale"]);
+      circleScale.value = withTiming(0.52, {
+        duration: 600,
+        easing: Easing.out(Easing.cubic),
+      });
+      ringProgress.value = withTiming(0, { duration: 300 });
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    },
+    [exerciseIdx, stopGlowPulse],
+  );
 
   useEffect(() => {
     setCountdown(exercise.phases[0].duration);
@@ -293,25 +308,27 @@ export default function BreathingScreen() {
     };
   }, []);
 
-  const phaseLabel = isRunning || pausedElapsedRef.current > 0 ? phase.name : "Ready";
+  const phaseLabel =
+    isRunning || pausedElapsedRef.current > 0 ? phase.name : "Ready";
   const phaseHint = isRunning
     ? PHASE_HINTS[phase.name]
     : pausedElapsedRef.current > 0
-    ? "Session paused"
-    : "Press start to begin";
-
-  const completedPhases = exercise.phases.slice(0, phaseIdx);
+      ? "Session paused"
+      : "Press start to begin";
 
   return (
     <View style={styles.container}>
-      {/* Dark immersive background */}
       <LinearGradient
         colors={["#0F0A2A", "#1A1040", "#0F0A2A"]}
         style={StyleSheet.absoluteFill}
       />
-
-      {/* Ambient glow behind circle */}
-      <Animated.View style={[styles.ambientGlow, glowStyle, { backgroundColor: activeColors[0] + "40" }]} />
+      <Animated.View
+        style={[
+          styles.ambientGlow,
+          glowStyle,
+          { backgroundColor: activeColors[0] + "40" },
+        ]}
+      />
 
       {/* Top bar */}
       <Animated.View
@@ -323,19 +340,25 @@ export default function BreathingScreen() {
           style={styles.topBarBack}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
-          <Feather name="x" size={18} color="rgba(255,255,255,0.8)" />
+          <Feather name="chevron-left" size={24} color="#fff" />
         </TouchableOpacity>
-
         <Text style={styles.topBarTitle}>Breathing Exercise</Text>
-
         <View style={styles.timerBadge}>
-          <View style={[styles.timerDot, { backgroundColor: isRunning ? "#A8FF78" : "#888" }]} />
+          <View
+            style={[
+              styles.timerDot,
+              { backgroundColor: isRunning ? "#A8FF78" : "#888" },
+            ]}
+          />
           <Text style={styles.timerText}>{formatTime(sessionSecs)}</Text>
         </View>
       </Animated.View>
 
       {/* Exercise selector */}
-      <Animated.View entering={FadeInDown.delay(80).springify()} style={styles.exerciseRow}>
+      <Animated.View
+        entering={FadeInDown.delay(80).springify()}
+        style={styles.exerciseRow}
+      >
         {EXERCISES.map((ex, idx) => (
           <TouchableOpacity
             key={ex.id}
@@ -344,14 +367,37 @@ export default function BreathingScreen() {
             style={[
               styles.exerciseChip,
               exerciseIdx === idx
-                ? { backgroundColor: ex.colors[0], borderColor: ex.colors[0] + "80" }
-                : { backgroundColor: "rgba(255,255,255,0.07)", borderColor: "rgba(255,255,255,0.12)" },
+                ? {
+                    backgroundColor: ex.colors[0],
+                    borderColor: ex.colors[0] + "80",
+                  }
+                : {
+                    backgroundColor: "rgba(255,255,255,0.07)",
+                    borderColor: "rgba(255,255,255,0.12)",
+                  },
             ]}
           >
-            <Text style={[styles.exerciseChipName, { color: exerciseIdx === idx ? "#fff" : "rgba(255,255,255,0.6)" }]}>
+            <Text
+              style={[
+                styles.exerciseChipName,
+                {
+                  color: exerciseIdx === idx ? "#fff" : "rgba(255,255,255,0.6)",
+                },
+              ]}
+            >
               {ex.name}
             </Text>
-            <Text style={[styles.exerciseChipDesc, { color: exerciseIdx === idx ? "rgba(255,255,255,0.75)" : "rgba(255,255,255,0.35)" }]}>
+            <Text
+              style={[
+                styles.exerciseChipDesc,
+                {
+                  color:
+                    exerciseIdx === idx
+                      ? "rgba(255,255,255,0.75)"
+                      : "rgba(255,255,255,0.35)",
+                },
+              ]}
+            >
               {ex.description}
             </Text>
           </TouchableOpacity>
@@ -360,11 +406,20 @@ export default function BreathingScreen() {
 
       {/* Circle area */}
       <Animated.View entering={FadeIn.delay(160)} style={styles.circleArea}>
-        {/* Outer glow rings */}
-        <Animated.View style={[styles.outerGlowRing, glowStyle, { borderColor: activeColors[0] + "30" }]} />
-        <View style={[styles.outerGlowRing2, { borderColor: activeColors[0] + "15" }]} />
+        <Animated.View
+          style={[
+            styles.outerGlowRing,
+            glowStyle,
+            { borderColor: activeColors[0] + "30" },
+          ]}
+        />
+        <View
+          style={[
+            styles.outerGlowRing2,
+            { borderColor: activeColors[0] + "15" },
+          ]}
+        />
 
-        {/* SVG progress ring */}
         <Svg
           width={SVG_SIZE}
           height={SVG_SIZE}
@@ -393,7 +448,6 @@ export default function BreathingScreen() {
           />
         </Svg>
 
-        {/* Animated breathing circle */}
         <Animated.View style={[styles.circleWrapper, circleAnimStyle]}>
           <LinearGradient
             colors={[activeColors[0], activeColors[1], activeColors[0] + "CC"]}
@@ -411,61 +465,101 @@ export default function BreathingScreen() {
       </Animated.View>
 
       {/* Phase hint */}
-      <Animated.View entering={FadeInUp.delay(200).springify()} style={styles.hintContainer}>
+      <Animated.View
+        entering={FadeInUp.delay(200).springify()}
+        style={styles.hintContainer}
+      >
         <Text style={styles.phaseHint}>{phaseHint}</Text>
       </Animated.View>
 
       {/* Phase pills */}
-      <Animated.View entering={FadeInUp.delay(240).springify()} style={styles.phasePills}>
+      <Animated.View
+        entering={FadeInUp.delay(240).springify()}
+        style={styles.phasePills}
+      >
         {exercise.phases.map((ph, i) => (
           <View
             key={`${ph.name}-${i}`}
             style={[
               styles.phasePill,
               isRunning && phaseIdx === i
-                ? { backgroundColor: PHASE_COLORS[ph.name][0] + "30", borderColor: PHASE_COLORS[ph.name][0] }
-                : { backgroundColor: "rgba(255,255,255,0.06)", borderColor: "rgba(255,255,255,0.12)" },
+                ? {
+                    backgroundColor: PHASE_COLORS[ph.name][0] + "30",
+                    borderColor: PHASE_COLORS[ph.name][0],
+                  }
+                : {
+                    backgroundColor: "rgba(255,255,255,0.06)",
+                    borderColor: "rgba(255,255,255,0.12)",
+                  },
             ]}
           >
-            <Text style={[
-              styles.phasePillText,
-              { color: isRunning && phaseIdx === i ? PHASE_COLORS[ph.name][0] : "rgba(255,255,255,0.45)" },
-            ]}>
+            <Text
+              style={[
+                styles.phasePillText,
+                {
+                  color:
+                    isRunning && phaseIdx === i
+                      ? PHASE_COLORS[ph.name][0]
+                      : "rgba(255,255,255,0.45)",
+                },
+              ]}
+            >
               {ph.name} · {ph.duration}s
             </Text>
           </View>
         ))}
       </Animated.View>
 
-      {/* Controls */}
-      <Animated.View entering={FadeInUp.delay(280).springify()} style={styles.controls}>
-        <TouchableOpacity onPress={handleStop} style={styles.stopBtn} activeOpacity={0.8}>
+      {/* Controls — ghost square removed */}
+      <Animated.View
+        entering={FadeInUp.delay(280).springify()}
+        style={styles.controls}
+      >
+        <TouchableOpacity
+          onPress={handleStop}
+          style={styles.stopBtn}
+          activeOpacity={0.8}
+        >
           <View style={styles.stopBtnInner}>
             <Feather name="square" size={18} color="rgba(255,255,255,0.5)" />
           </View>
           <Text style={styles.stopBtnText}>End</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={handlePlayPause} activeOpacity={0.88} style={styles.playBtnWrapper}>
+        <TouchableOpacity
+          onPress={handlePlayPause}
+          activeOpacity={0.88}
+          style={styles.playBtnWrapper}
+        >
           <LinearGradient
             colors={[activeColors[0], activeColors[1]]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.playBtn}
           >
-            <Feather name={isRunning ? "pause" : "play"} size={34} color="#fff" />
+            <Feather
+              name={isRunning ? "pause" : "play"}
+              size={34}
+              color="#fff"
+            />
           </LinearGradient>
         </TouchableOpacity>
 
-        <View style={styles.stopBtn}>
-          <View style={[styles.stopBtnInner, { backgroundColor: "transparent" }]} />
-          <Text style={[styles.stopBtnText, { opacity: 0 }]}>End</Text>
-        </View>
+        {/* Empty spacer to keep play button centered — no visible square */}
+        <View style={{ width: 56 }} />
       </Animated.View>
 
       {/* Tip card */}
-      <Animated.View entering={FadeInUp.delay(320).springify()} style={styles.tipCard}>
-        <Feather name="info" size={14} color="rgba(167,139,250,0.8)" style={{ marginTop: 1 }} />
+      <Animated.View
+        entering={FadeInUp.delay(320).springify()}
+        style={styles.tipCard}
+      >
+        <Feather
+          name="info"
+          size={14}
+          color="rgba(167,139,250,0.8)"
+          style={{ marginTop: 1 }}
+        />
         <Text style={styles.tipText}>{exercise.tip}</Text>
       </Animated.View>
 
@@ -475,10 +569,7 @@ export default function BreathingScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-  },
+  container: { flex: 1, alignItems: "center" },
   ambientGlow: {
     position: "absolute",
     width: SCREEN_WIDTH * 1.2,
@@ -495,16 +586,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  topBarBack: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.15)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  topBarBack: { padding: 4, alignItems: "center", justifyContent: "center" },
   topBarTitle: {
     color: "rgba(255,255,255,0.9)",
     fontSize: 16,
@@ -522,11 +604,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 20,
   },
-  timerDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
+  timerDot: { width: 6, height: 6, borderRadius: 3 },
   timerText: {
     color: "rgba(255,255,255,0.9)",
     fontSize: 13,
@@ -549,16 +627,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 3,
   },
-  exerciseChipName: {
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: -0.2,
-  },
-  exerciseChipDesc: {
-    fontSize: 10,
-    fontWeight: "400",
-    textAlign: "center",
-  },
+  exerciseChipName: { fontSize: 13, fontWeight: "700", letterSpacing: -0.2 },
+  exerciseChipDesc: { fontSize: 10, fontWeight: "400", textAlign: "center" },
   circleArea: {
     width: SVG_SIZE,
     height: SVG_SIZE,
@@ -615,10 +685,7 @@ const styles = StyleSheet.create({
     fontWeight: "200",
     letterSpacing: -2,
   },
-  hintContainer: {
-    marginBottom: 16,
-    paddingHorizontal: 20,
-  },
+  hintContainer: { marginBottom: 16, paddingHorizontal: 20 },
   phaseHint: {
     color: "rgba(255,255,255,0.55)",
     fontSize: 14,
@@ -640,11 +707,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
   },
-  phasePillText: {
-    fontSize: 12,
-    fontWeight: "600",
-    letterSpacing: 0.2,
-  },
+  phasePillText: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
   controls: {
     flexDirection: "row",
     alignItems: "center",
@@ -670,11 +733,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.2)",
   },
-  stopBtn: {
-    alignItems: "center",
-    gap: 6,
-    width: 56,
-  },
+  stopBtn: { alignItems: "center", gap: 6, width: 56 },
   stopBtnInner: {
     width: 48,
     height: 48,
