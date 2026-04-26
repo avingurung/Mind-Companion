@@ -18,9 +18,8 @@ import Animated, {
   FadeInUp,
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
+  withTiming,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -41,7 +40,6 @@ export default function LoginScreen() {
       Alert.alert("Missing Fields", "Please enter your email and password.");
       return;
     }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setLoading(true);
     // Simulate login — replace with real auth logic
     setTimeout(async () => {
@@ -52,7 +50,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: "#0F0E1A" }}>
       <LinearGradient
         colors={["#0F0E1A", "#171525", "#1A1838", "#201E42"]}
         start={{ x: 0, y: 0 }}
@@ -77,7 +75,7 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* Logo */}
-          <Animated.View entering={FadeInDown.delay(0).springify()} style={styles.logoWrap}>
+          <Animated.View entering={FadeInDown.delay(0)} style={styles.logoWrap}>
             <View style={styles.logoRing}>
               <View style={styles.logoInner}>
                 <Text style={styles.logoEmoji}>🧠</Text>
@@ -88,7 +86,7 @@ export default function LoginScreen() {
           </Animated.View>
 
           {/* Card */}
-          <Animated.View entering={FadeInDown.delay(100).springify()} style={styles.card}>
+          <Animated.View entering={FadeInDown.delay(100)} style={styles.card}>
             <Text style={styles.cardTitle}>Welcome back</Text>
             <Text style={styles.cardSubtitle}>Sign in to continue your journey</Text>
 
@@ -136,7 +134,7 @@ export default function LoginScreen() {
             {/* Forgot */}
             <TouchableOpacity
               style={styles.forgotWrap}
-              onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+              onPress={() => {}}
             >
               <Text style={styles.forgotText}>Forgot password?</Text>
             </TouchableOpacity>
@@ -144,8 +142,8 @@ export default function LoginScreen() {
             {/* Login button */}
             <Animated.View style={btnStyle}>
               <TouchableOpacity
-                onPressIn={() => { btnScale.value = withSpring(0.96, { damping: 12 }); }}
-                onPressOut={() => { btnScale.value = withSpring(1, { damping: 12 }); }}
+                onPressIn={() => { btnScale.value = withTiming(0.96, { duration: 100 }); }}
+                onPressOut={() => { btnScale.value = withTiming(1, { duration: 100 }); }}
                 onPress={handleLogin}
                 activeOpacity={1}
                 style={styles.loginBtnWrap}
@@ -179,14 +177,14 @@ export default function LoginScreen() {
             <View style={styles.socialRow}>
               <TouchableOpacity
                 style={styles.socialBtn}
-                onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+                onPress={() => {}}
               >
                 <Text style={styles.socialIcon}>G</Text>
                 <Text style={styles.socialLabel}>Google</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.socialBtn}
-                onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+                onPress={() => {}}
               >
                 <AntDesign name="apple1" size={16} color="#fff" />
                 <Text style={styles.socialLabel}>Apple</Text>
@@ -195,9 +193,9 @@ export default function LoginScreen() {
           </Animated.View>
 
           {/* Sign up */}
-          <Animated.View entering={FadeInUp.delay(200).springify()} style={styles.signupRow}>
+          <Animated.View entering={FadeInUp.delay(200)} style={styles.signupRow}>
             <Text style={styles.signupText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}>
+            <TouchableOpacity onPress={() => {}}>
               <Text style={styles.signupLink}>Sign Up</Text>
             </TouchableOpacity>
           </Animated.View>

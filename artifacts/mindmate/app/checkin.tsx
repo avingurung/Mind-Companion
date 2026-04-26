@@ -16,13 +16,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   withSequence,
   withTiming,
   interpolate,
   Extrapolation,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
@@ -63,12 +61,11 @@ function AnimatedMoodButton({
 
   const handlePress = useCallback(() => {
     scale.value = withSequence(
-      withSpring(0.88, { damping: 8, stiffness: 300 }),
-      withSpring(1.12, { damping: 10, stiffness: 280 }),
-      withSpring(1.0, { damping: 14, stiffness: 200 })
+      withTiming(0.88, { duration: 80 }),
+      withTiming(1.05, { duration: 80 }),
+      withTiming(1.0, { duration: 100 })
     );
     glow.value = withTiming(1, { duration: 200 });
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onPress();
   }, []);
 
@@ -141,9 +138,8 @@ function EnergySlider({
         if (usableWidth <= 0) return;
         const ratio = Math.max(0, Math.min(1, x / usableWidth));
         const newVal = Math.round(ratio * (SLIDER_MAX - SLIDER_MIN) + SLIDER_MIN);
-        fillAnim.value = withSpring(ratio, { damping: 20 });
+        fillAnim.value = withTiming(ratio, { duration: 150 });
         onChange(newVal);
-        Haptics.selectionAsync();
       },
       onPanResponderMove: (evt) => {
         const x = evt.nativeEvent.locationX - TRACK_PADDING;
@@ -219,11 +215,9 @@ export default function CheckInScreen() {
 
   const handleSave = async () => {
     if (!selectedMood) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return;
     }
     setSaving(true);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     await setTodayMood(selectedMood);
     addEntry({
       id: Date.now().toString(),

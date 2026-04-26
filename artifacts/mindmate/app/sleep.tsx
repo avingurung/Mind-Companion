@@ -18,12 +18,10 @@ import Animated, {
   FadeInUp,
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   withTiming,
   withDelay,
   Easing,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 
@@ -92,7 +90,7 @@ function HScroller<T extends string | number>({
         return (
           <TouchableOpacity
             key={String(item)}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onChange(item); }}
+            onPress={() => { onChange(item); }}
             style={[
               styles.hChip,
               active
@@ -166,7 +164,6 @@ export default function SleepScreen() {
 
   const logSleep = useCallback(async () => {
     setSaving(true);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const entry: SleepEntry = { id: Date.now().toString(), date: new Date().toISOString(), hours, quality, bedtime, wakeTime, note: "" };
     const updated = [entry, ...entries].slice(0, 30);
     setEntries(updated);
@@ -212,7 +209,7 @@ export default function SleepScreen() {
         </View>
 
         {/* Stats */}
-        <Animated.View entering={FadeInDown.delay(80).springify()} style={styles.statsRow}>
+        <Animated.View entering={FadeInDown.delay(80)} style={styles.statsRow}>
           <View style={styles.statItem}>
             <Text style={styles.statNum}>{avgSleep ? `${avgSleep}h` : "—"}</Text>
             <Text style={styles.statLabel}>Avg sleep</Text>
@@ -238,7 +235,7 @@ export default function SleepScreen() {
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: bottomPadding + 100 }]} showsVerticalScrollIndicator={false}>
 
         {/* Sleep goal */}
-        <Animated.View entering={FadeInDown.delay(0).springify()} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Animated.View entering={FadeInDown.delay(0)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.cardHeader}>
             <LinearGradient colors={["#6C63FF25", "#6C63FF10"]} style={styles.cardIcon}>
               <Feather name="target" size={16} color="#6C63FF" />
@@ -264,7 +261,7 @@ export default function SleepScreen() {
         </Animated.View>
 
         {/* Log tonight */}
-        <Animated.View entering={FadeInDown.delay(60).springify()} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Animated.View entering={FadeInDown.delay(60)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.cardHeader}>
             <LinearGradient colors={["#A78BFA25", "#A78BFA10"]} style={styles.cardIcon}>
               <Feather name="moon" size={16} color="#A78BFA" />
@@ -302,7 +299,7 @@ export default function SleepScreen() {
             {QUALITY.map((q) => (
               <TouchableOpacity
                 key={q.v}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setQuality(q.v); }}
+                onPress={() => { setQuality(q.v); }}
                 style={[
                   styles.qualityBtn,
                   quality === q.v
@@ -332,7 +329,7 @@ export default function SleepScreen() {
 
         {/* 7-day chart */}
         {last7.length > 0 && (
-          <Animated.View entering={FadeInDown.delay(120).springify()} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Animated.View entering={FadeInDown.delay(120)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.cardHeader}>
               <LinearGradient colors={["#7C3AED25", "#7C3AED10"]} style={styles.cardIcon}>
                 <Feather name="bar-chart-2" size={16} color="#7C3AED" />
@@ -363,7 +360,7 @@ export default function SleepScreen() {
         )}
 
         {/* Sleep tips */}
-        <Animated.View entering={FadeInDown.delay(180).springify()}>
+        <Animated.View entering={FadeInDown.delay(180)}>
           <LinearGradient colors={["#1A1040", "#2D1B69"]} style={styles.tipsCard}>
             <View style={styles.tipsHeader}>
               <Text style={{ fontSize: 20 }}>💡</Text>
@@ -387,7 +384,7 @@ export default function SleepScreen() {
 
         {/* History */}
         {entries.length > 0 && (
-          <Animated.View entering={FadeInDown.delay(240).springify()} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Animated.View entering={FadeInDown.delay(240)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.cardHeader}>
               <LinearGradient colors={["#6C63FF25", "#6C63FF10"]} style={styles.cardIcon}>
                 <Feather name="list" size={16} color="#6C63FF" />
@@ -423,7 +420,7 @@ export default function SleepScreen() {
         )}
 
         {entries.length === 0 && (
-          <Animated.View entering={FadeInDown.delay(180).springify()} style={[styles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
+          <Animated.View entering={FadeInDown.delay(180)} style={[styles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
             <Text style={styles.emptyEmoji}>🌙</Text>
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No sleep logged yet</Text>
             <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>Log your first night above to start tracking your sleep patterns.</Text>

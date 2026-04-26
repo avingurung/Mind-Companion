@@ -16,12 +16,10 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withDelay,
-  withSpring,
   Easing,
   FadeInDown,
   FadeInRight,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
@@ -100,7 +98,7 @@ function AnimatedBar({ slot, index }: { slot: DaySlot; index: number }) {
 
   useEffect(() => {
     heightAnim.value = withDelay(index * 90, withTiming(barH, { duration: 600, easing: Easing.out(Easing.cubic) }));
-    scaleAnim.value  = withDelay(index * 90, withSpring(1, { damping: 12 }));
+    scaleAnim.value  = withDelay(index * 90, withTiming(1, { duration: 200 }));
   }, [barH]);
 
   const barStyle      = useAnimatedStyle(() => ({ height: heightAnim.value }));
@@ -124,7 +122,7 @@ function StatCard({ icon, label, value, sub, color, delay }: {
   icon: string; label: string; value: string; sub?: string; color: string; delay: number;
 }) {
   return (
-    <Animated.View entering={FadeInDown.delay(delay).springify()} style={[styles.statCard, { borderColor: color + "25" }]}>
+    <Animated.View entering={FadeInDown.delay(delay)} style={[styles.statCard, { borderColor: color + "25" }]}>
       <LinearGradient colors={[color + "20", color + "08"]} style={styles.statCardGradient}>
         <View style={[styles.statIconBg, { backgroundColor: color + "25" }]}>
           <Feather name={icon as any} size={15} color={color} />
@@ -145,7 +143,7 @@ function EntryRow({ entry, index }: { entry: MoodEntry; index: number }) {
   const timeLabel = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
   return (
-    <Animated.View entering={FadeInRight.delay(index * 60).springify()} style={[styles.entryRow, { borderColor: moodData.color + "25", backgroundColor: colors.card }]}>
+    <Animated.View entering={FadeInRight.delay(index * 60)} style={[styles.entryRow, { borderColor: moodData.color + "25", backgroundColor: colors.card }]}>
       <View style={[styles.entryAccent, { backgroundColor: moodData.color }]} />
       <LinearGradient colors={[moodData.color + "18", moodData.color + "08"]} style={styles.entryEmojiBg}>
         <Text style={styles.entryEmoji}>{moodData.emoji}</Text>
@@ -222,7 +220,7 @@ export default function MoodScreen() {
             </View>
             <TouchableOpacity
               style={styles.checkInBtn}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push("/checkin"); }}
+              onPress={() => { router.push("/checkin"); }}
               activeOpacity={0.85}
             >
               <Feather name="plus" size={16} color="#9B93FF" />
@@ -241,7 +239,7 @@ export default function MoodScreen() {
           </View>
 
           {/* Chart */}
-          <Animated.View entering={FadeInDown.delay(200).springify()} style={[styles.chartCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Animated.View entering={FadeInDown.delay(200)} style={[styles.chartCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.chartHeader}>
               <View>
                 <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Last 7 Days</Text>
@@ -273,31 +271,9 @@ export default function MoodScreen() {
             </View>
           </Animated.View>
 
-          {/* Streak card */}
-          {streak > 0 && (
-            <Animated.View entering={FadeInDown.delay(280).springify()} style={styles.streakCard}>
-              <LinearGradient colors={["#1A1040", "#2D1B69"]} style={styles.streakGradient}>
-                <View style={styles.streakLeft}>
-                  <Text style={styles.streakBigFire}>🔥</Text>
-                  <View>
-                    <Text style={styles.streakBigNum}>{streak} Day Streak</Text>
-                    <Text style={styles.streakBigSub}>
-                      {streak === 1 ? "Great start! Come back tomorrow." : streak < 7 ? `${7 - streak} more days to a week!` : "Incredible consistency!"}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.streakRings}>
-                  {[...Array(Math.min(streak, 7))].map((_, i) => (
-                    <View key={i} style={[styles.streakRing, { backgroundColor: i < streak ? "#6C63FF" : "rgba(255,255,255,0.15)" }]} />
-                  ))}
-                </View>
-              </LinearGradient>
-            </Animated.View>
-          )}
-
           {/* Insight card */}
           {stats.weekCheckIns >= 3 && (
-            <Animated.View entering={FadeInDown.delay(320).springify()}>
+            <Animated.View entering={FadeInDown.delay(320)}>
               <LinearGradient colors={["rgba(251,191,36,0.1)", "rgba(251,191,36,0.05)"]} style={[styles.insightCard, { borderColor: "rgba(251,191,36,0.2)" }]}>
                 <View style={styles.insightHeader}>
                   <Feather name="trending-up" size={14} color="#F59E0B" />
@@ -314,6 +290,35 @@ export default function MoodScreen() {
             </Animated.View>
           )}
 
+          {/* Your Streak */}
+          <Animated.View entering={FadeInDown.delay(340)}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 12, marginTop: 8 }]}>Your Streak</Text>
+            <View style={styles.streakCard}>
+              <LinearGradient colors={["#1A1040", "#2D1B69"]} style={styles.streakGradient}>
+                <View style={styles.streakLeft}>
+                  <Text style={styles.streakBigFire}>{streak > 0 ? "🔥" : "💤"}</Text>
+                  <View>
+                    <Text style={styles.streakBigNum}>{streak > 0 ? `${streak} Day Streak` : "No streak yet"}</Text>
+                    <Text style={styles.streakBigSub}>
+                      {streak === 0
+                        ? "Check in today to start your streak!"
+                        : streak === 1
+                        ? "Great start! Come back tomorrow."
+                        : streak < 7
+                        ? `${7 - streak} more days to a week!`
+                        : "Incredible consistency!"}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.streakRings}>
+                  {[...Array(7)].map((_, i) => (
+                    <View key={i} style={[styles.streakRing, { backgroundColor: i < streak ? "#6C63FF" : "rgba(255,255,255,0.15)" }]} />
+                  ))}
+                </View>
+              </LinearGradient>
+            </View>
+          </Animated.View>
+
           {/* Past entries */}
           {sortedHistory.length > 0 ? (
             <View>
@@ -326,7 +331,7 @@ export default function MoodScreen() {
               {sortedHistory.map((entry, i) => <EntryRow key={entry.id} entry={entry} index={i} />)}
             </View>
           ) : (
-            <Animated.View entering={FadeInDown.delay(360).springify()} style={[styles.emptyState, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Animated.View entering={FadeInDown.delay(400)} style={[styles.emptyState, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <LinearGradient colors={["#6C63FF18", "#A78BFA08"]} style={styles.emptyGradient}>
                 <Text style={styles.emptyEmoji}>📊</Text>
                 <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No entries yet</Text>
@@ -335,7 +340,7 @@ export default function MoodScreen() {
                 </Text>
                 <TouchableOpacity
                   style={styles.emptyBtn}
-                  onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push("/checkin"); }}
+                  onPress={() => { router.push("/checkin"); }}
                   activeOpacity={0.85}
                 >
                   <LinearGradient colors={["#6C63FF", "#8B5CF6"]} style={styles.emptyBtnGradient}>

@@ -24,7 +24,6 @@ import Animated, {
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 
@@ -211,7 +210,6 @@ export default function BreathingScreen() {
     pausedElapsedRef.current = 0;
 
     phaseTimeoutRef.current = setTimeout(() => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       const nextIdx = (idx + 1) % ex.phases.length;
       startPhase(nextIdx, 0);
     }, remainingMs);
@@ -240,7 +238,6 @@ export default function BreathingScreen() {
       if (phaseTimeoutRef.current) clearTimeout(phaseTimeoutRef.current);
       if (sessionIntervalRef.current) clearInterval(sessionIntervalRef.current);
       if (tickIntervalRef.current) clearInterval(tickIntervalRef.current);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } else {
       isRunningRef.current = true;
       setIsRunning(true);
@@ -251,7 +248,6 @@ export default function BreathingScreen() {
       }, 1000);
       startTickInterval();
       startPhase(phaseIdxRef.current, pausedElapsedRef.current);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
   }, [isRunning, startPhase, startTickInterval, startGlowPulse, stopGlowPulse]);
 
@@ -263,7 +259,6 @@ export default function BreathingScreen() {
     cancelAnimation(circleScale);
     cancelAnimation(ringProgress);
     stopGlowPulse();
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.back();
   }, [stopGlowPulse]);
 
@@ -291,7 +286,6 @@ export default function BreathingScreen() {
         easing: Easing.out(Easing.cubic),
       });
       ringProgress.value = withTiming(0, { duration: 300 });
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     },
     [exerciseIdx, stopGlowPulse],
   );
@@ -337,7 +331,7 @@ export default function BreathingScreen() {
         end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: topPadding + 12 }]}
       >
-        <Animated.View entering={FadeInDown.delay(0).springify()} style={styles.topBar}>
+        <Animated.View entering={FadeInDown.delay(0)} style={styles.topBar}>
           <TouchableOpacity
             onPress={handleStop}
             style={styles.topBarBack}
@@ -357,7 +351,7 @@ export default function BreathingScreen() {
 
       {/* Exercise selector */}
       <Animated.View
-        entering={FadeInDown.delay(80).springify()}
+        entering={FadeInDown.delay(80)}
         style={styles.exerciseRow}
       >
         {EXERCISES.map((ex, idx) => (
@@ -467,7 +461,7 @@ export default function BreathingScreen() {
 
       {/* Phase hint */}
       <Animated.View
-        entering={FadeInUp.delay(200).springify()}
+        entering={FadeInUp.delay(200)}
         style={styles.hintContainer}
       >
         <Text style={styles.phaseHint}>{phaseHint}</Text>
@@ -475,7 +469,7 @@ export default function BreathingScreen() {
 
       {/* Phase pills */}
       <Animated.View
-        entering={FadeInUp.delay(240).springify()}
+        entering={FadeInUp.delay(240)}
         style={styles.phasePills}
       >
         {exercise.phases.map((ph, i) => (
@@ -513,7 +507,7 @@ export default function BreathingScreen() {
 
       {/* Controls — ghost square removed */}
       <Animated.View
-        entering={FadeInUp.delay(280).springify()}
+        entering={FadeInUp.delay(280)}
         style={styles.controls}
       >
         <TouchableOpacity
@@ -552,7 +546,7 @@ export default function BreathingScreen() {
 
       {/* Tip card */}
       <Animated.View
-        entering={FadeInUp.delay(320).springify()}
+        entering={FadeInUp.delay(320)}
         style={styles.tipCard}
       >
         <Feather
@@ -570,7 +564,7 @@ export default function BreathingScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center" },
+  container: { flex: 1, alignItems: "center", backgroundColor: "#0F0A2A" },
   ambientGlow: {
     position: "absolute",
     width: SCREEN_WIDTH * 1.2,
@@ -579,7 +573,7 @@ const styles = StyleSheet.create({
     top: SCREEN_HEIGHT * 0.15,
     alignSelf: "center",
   },
-  header: { paddingHorizontal: 20, paddingBottom: 16, overflow: "hidden" },
+  header: { paddingHorizontal: 20, paddingBottom: 16, overflow: "hidden", alignSelf: "stretch" },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   topBarBack: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   topBarTitle: {

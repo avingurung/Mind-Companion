@@ -9,10 +9,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
+  withTiming,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
-
 import { useTheme } from "@/hooks/useColors";
 
 type CardVariant = "default" | "elevated" | "ghost" | "gradient" | "tinted";
@@ -54,13 +52,12 @@ export function Card({
   }));
 
   const handlePressIn = () => {
-    if (onPress) scale.value = withSpring(0.97, { damping: 14 });
+    if (onPress) scale.value = withTiming(0.97, { duration: 100 });
   };
   const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 14 });
+    scale.value = withTiming(1, { duration: 100 });
   };
   const handlePress = () => {
-    if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress?.();
   };
 

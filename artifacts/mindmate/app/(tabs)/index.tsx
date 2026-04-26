@@ -14,12 +14,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   withTiming,
+  withSequence,
   FadeInDown,
   FadeInRight,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
@@ -76,10 +75,10 @@ function MoodButton({
   useEffect(() => {
     if (isSelected) {
       glow.value  = withTiming(1, { duration: 300 });
-      scale.value = withSpring(1.08, { damping: 10 });
+      scale.value = withTiming(1.08, { duration: 150 });
     } else {
       glow.value  = withTiming(0, { duration: 300 });
-      scale.value = withSpring(1, { damping: 10 });
+      scale.value = withTiming(1, { duration: 150 });
     }
   }, [isSelected]);
 
@@ -88,15 +87,12 @@ function MoodButton({
   }));
 
   const handlePress = () => {
-    scale.value = withSpring(1.3, { damping: 6 }, () => {
-      scale.value = withSpring(1.08, { damping: 12 });
-    });
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    scale.value = withSequence(withTiming(1.1, { duration: 100 }), withTiming(1.08, { duration: 100 }));
     router.push({ pathname: "/checkin", params: { mood: String(mood.value) } });
   };
 
   return (
-    <Animated.View entering={FadeInDown.delay(index * 80).springify()} style={animatedStyle}>
+    <Animated.View entering={FadeInDown.delay(index * 80)} style={animatedStyle}>
       <TouchableOpacity onPress={handlePress} activeOpacity={0.8}>
         <View
           style={[
@@ -122,15 +118,14 @@ function QuickActionCard({ action, index }: { action: (typeof QUICK_ACTIONS)[0];
 
   return (
     <Animated.View
-      entering={FadeInDown.delay(160 + index * 60).springify()}
+      entering={FadeInDown.delay(160 + index * 60)}
       style={[animatedStyle, styles.quickActionWrapper]}
     >
       <TouchableOpacity
         activeOpacity={1}
-        onPressIn={() => { scale.value = withSpring(0.93, { damping: 12 }); }}
-        onPressOut={() => { scale.value = withSpring(1, { damping: 12 }); }}
+        onPressIn={() => { scale.value = withTiming(0.93, { duration: 100 }); }}
+        onPressOut={() => { scale.value = withTiming(1, { duration: 100 }); }}
         onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           router.push(action.route as any);
         }}
       >
@@ -165,15 +160,14 @@ function ExerciseCard({ exercise, index }: { exercise: (typeof EXERCISES)[0]; in
 
   return (
     <Animated.View
-      entering={FadeInRight.delay(index * 80).springify()}
+      entering={FadeInRight.delay(index * 80)}
       style={[animatedStyle, { marginBottom: 12 }]}
     >
       <TouchableOpacity
         activeOpacity={0.85}
-        onPressIn={() => { scale.value = withSpring(0.97, { damping: 12 }); }}
-        onPressOut={() => { scale.value = withSpring(1, { damping: 12 }); }}
+        onPressIn={() => { scale.value = withTiming(0.97, { duration: 100 }); }}
+        onPressOut={() => { scale.value = withTiming(1, { duration: 100 }); }}
         onPress={() => {
-          if (exercise.haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           router.push(exercise.route as any);
         }}
       >
@@ -232,7 +226,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
-        <Animated.View entering={FadeInDown.delay(0).springify()} style={styles.header}>
+        <Animated.View entering={FadeInDown.delay(0)} style={styles.header}>
           <View>
             <Text style={[styles.greeting, { color: colors.mutedForeground }]}>{greeting()},</Text>
             <Text style={[styles.userName, { color: colors.foreground }]}>MindMate User</Text>
@@ -243,7 +237,6 @@ export default function HomeScreen() {
           <TouchableOpacity
             style={[styles.notifButton, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.push("/notifications");
             }}
           >
@@ -252,7 +245,7 @@ export default function HomeScreen() {
         </Animated.View>
 
         {/* Mood Card */}
-        <Animated.View entering={FadeInDown.delay(80).springify()}>
+        <Animated.View entering={FadeInDown.delay(80)}>
           <LinearGradient
             colors={["#1E1C3A", "#252348", "#1C1A38"]}
             start={{ x: 0, y: 0 }}
@@ -288,7 +281,7 @@ export default function HomeScreen() {
         </Animated.View>
 
         {/* Quick Actions */}
-        <Animated.View entering={FadeInDown.delay(160).springify()}>
+        <Animated.View entering={FadeInDown.delay(160)}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Quick Actions</Text>
           </View>
@@ -300,7 +293,7 @@ export default function HomeScreen() {
         </View>
 
         {/* Daily Insight */}
-        <Animated.View entering={FadeInDown.delay(340).springify()}>
+        <Animated.View entering={FadeInDown.delay(340)}>
           <LinearGradient colors={["rgba(251,191,36,0.09)", "rgba(245,158,11,0.04)"]} style={[styles.insightCard, { borderColor: "rgba(251,191,36,0.14)" }]}>
             <View style={styles.insightHeader}>
               <View style={styles.insightTag}>
@@ -322,7 +315,7 @@ export default function HomeScreen() {
         </Animated.View>
 
         {/* Recommended Exercises */}
-        <Animated.View entering={FadeInDown.delay(420).springify()}>
+        <Animated.View entering={FadeInDown.delay(420)}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Recommended for You</Text>
             <TouchableOpacity>
@@ -336,7 +329,7 @@ export default function HomeScreen() {
         ))}
 
         {/* Streak Card */}
-        <Animated.View entering={FadeInDown.delay(600).springify()} style={styles.streakCard}>
+        <Animated.View entering={FadeInDown.delay(600)} style={styles.streakCard}>
           <LinearGradient colors={["#1A1040", "#2D1B69"]} style={styles.streakGradient}>
             <View style={styles.streakLeft}>
               <Text style={styles.streakBigFire}>🔥</Text>
@@ -355,11 +348,14 @@ export default function HomeScreen() {
                 </Text>
               </View>
             </View>
-            <View style={styles.streakRings}>
-              {[...Array(7)].map((_, i) => (
-                <View key={i} style={[styles.streakRing, { backgroundColor: i < streak ? "#6C63FF" : "rgba(255,255,255,0.15)" }]} />
-              ))}
-            </View>
+            <TouchableOpacity
+              onPress={() => router.push("/checkin")}
+              style={styles.streakBtn}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.streakBtnText}>Check In</Text>
+              <Feather name="arrow-right" size={14} color="#fff" />
+            </TouchableOpacity>
           </LinearGradient>
         </Animated.View>
 
@@ -424,6 +420,6 @@ const styles = StyleSheet.create({
   streakBigFire: { fontSize: 36 },
   streakBigNum: { color: "#fff", fontSize: 17, fontWeight: "800", marginBottom: 3, letterSpacing: -0.3 },
   streakBigSub: { color: "rgba(255,255,255,0.65)", fontSize: 12, maxWidth: 160 },
-  streakRings: { flexDirection: "row", gap: 5 },
-  streakRing: { width: 10, height: 10, borderRadius: 5 },
+  streakBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,255,255,0.14)", paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
+  streakBtnText: { color: "#fff", fontSize: 13, fontWeight: "700" },
 });

@@ -16,11 +16,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
+  withTiming,
   FadeInDown,
   FadeInUp,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -71,7 +70,7 @@ function ToggleRow({
       </View>
       <Switch
         value={value}
-        onValueChange={(v) => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onChange(v); }}
+        onValueChange={(v) => { onChange(v); }}
         trackColor={{ false: "#E8E4FF", true: "#6C63FF" }}
         thumbColor="#fff"
         ios_backgroundColor="#E8E4FF"
@@ -93,9 +92,9 @@ function ChevronRow({
   return (
     <Animated.View style={animStyle}>
       <TouchableOpacity
-        onPressIn={() => { scale.value = withSpring(0.97, { damping: 12 }); }}
-        onPressOut={() => { scale.value = withSpring(1, { damping: 12 }); }}
-        onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress?.(); }}
+        onPressIn={() => { scale.value = withTiming(0.97, { duration: 100 }); }}
+        onPressOut={() => { scale.value = withTiming(1, { duration: 100 }); }}
+        onPress={() => { onPress?.(); }}
         activeOpacity={1}
         style={[styles.settingRow, !noBorder && { borderBottomWidth: 0.5, borderBottomColor: colors.border }]}
       >
@@ -139,7 +138,7 @@ export default function ProfileScreen() {
   // ✅ DIRECT logout — no Alert, no Haptics, just clears and redirects
   const handleLogout = async () => {
     await AsyncStorage.removeItem("mindmate_logged_in");
-    router.push("/login" as any);
+    router.replace("/login");
   };
 
   return (
@@ -160,7 +159,7 @@ export default function ProfileScreen() {
           <View style={styles.heroDecor2} />
           <View style={styles.heroDecor3} />
 
-          <Animated.View entering={FadeInDown.delay(0).springify()} style={{ alignItems: "center" }}>
+          <Animated.View entering={FadeInDown.delay(0)} style={{ alignItems: "center" }}>
             <View style={styles.avatarRing}>
               <View style={styles.avatarInner}>
                 <Text style={styles.avatarEmoji}>🧠</Text>
@@ -177,7 +176,6 @@ export default function ProfileScreen() {
             <TouchableOpacity
               style={styles.editPill}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 router.push("/edit-profile");
               }}
               activeOpacity={0.85}
@@ -191,7 +189,7 @@ export default function ProfileScreen() {
         <View style={styles.body}>
 
           {/* Stats cards */}
-          <Animated.View entering={FadeInDown.delay(80).springify()} style={styles.statsRow}>
+          <Animated.View entering={FadeInDown.delay(80)} style={styles.statsRow}>
             <LinearGradient colors={["#6C63FF18", "#6C63FF08"]} style={[styles.statCard, { borderColor: "#6C63FF25" }]}>
               <View style={[styles.statIcon, { backgroundColor: "#6C63FF22" }]}>
                 <Feather name="check-circle" size={18} color="#6C63FF" />
@@ -220,7 +218,7 @@ export default function ProfileScreen() {
           </Animated.View>
 
           {/* Pro upgrade card */}
-          <Animated.View entering={FadeInDown.delay(140).springify()} style={styles.proCard}>
+          <Animated.View entering={FadeInDown.delay(140)} style={styles.proCard}>
             <LinearGradient
               colors={["#0D0825", "#1A1040", "#2D1B69"]}
               start={{ x: 0, y: 0 }}
@@ -257,7 +255,7 @@ export default function ProfileScreen() {
 
               <View style={{ alignItems: "center", justifyContent: "center", paddingLeft: 16, zIndex: 1 }}>
                 <TouchableOpacity
-                  onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)}
+                  onPress={() => {}}
                   activeOpacity={0.88}
                   style={styles.upgradeBtn}
                 >
@@ -283,14 +281,14 @@ export default function ProfileScreen() {
           </Animated.View>
 
           {/* Notifications */}
-          <Animated.View entering={FadeInDown.delay(200).springify()} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Animated.View entering={FadeInDown.delay(200)} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Notifications</Text>
             <ToggleRow icon="bell" iconColor="#6C63FF" label="Push Notifications" subtitle="Daily check-in prompts and insights" value={notifications} onChange={setNotifications} colors={colors} />
             <ToggleRow icon="clock" iconColor="#7C3AED" label="Daily Reminders" subtitle="Remind me to check in each day" value={reminders} onChange={setReminders} colors={colors} noBorder />
           </Animated.View>
 
           {/* Privacy */}
-          <Animated.View entering={FadeInDown.delay(240).springify()} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Animated.View entering={FadeInDown.delay(240)} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Privacy & Data</Text>
             <ChevronRow icon="lock" iconColor="#6C63FF" label="Privacy Settings" subtitle="Control who sees your data" colors={colors} onPress={() => router.push("/settings-pages?page=privacy")} />
             <ChevronRow icon="download" iconColor="#7C3AED" label="Export My Data" subtitle="Download all your entries" colors={colors} onPress={() => router.push("/settings-pages?page=export")} />
@@ -298,7 +296,7 @@ export default function ProfileScreen() {
           </Animated.View>
 
           {/* Support */}
-          <Animated.View entering={FadeInDown.delay(280).springify()} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Animated.View entering={FadeInDown.delay(280)} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Support</Text>
             <ChevronRow icon="help-circle" iconColor="#6C63FF" label="Help & FAQ" colors={colors} onPress={() => router.push("/settings-pages?page=help")} />
             <ChevronRow icon="star" iconColor="#F59E0B" label="Rate MindMate" badgeText="♥ 4.8" badgeColor="#F59E0B" colors={colors} onPress={() => router.push("/settings-pages?page=rate")} />
@@ -306,7 +304,7 @@ export default function ProfileScreen() {
           </Animated.View>
 
           {/* App info */}
-          <Animated.View entering={FadeInUp.delay(320).springify()} style={styles.appInfo}>
+          <Animated.View entering={FadeInUp.delay(320)} style={styles.appInfo}>
             <LinearGradient colors={["#6C63FF18", "#A78BFA08"]} style={styles.appInfoInner}>
               <Text style={styles.appInfoEmoji}>💜</Text>
               <Text style={[styles.appInfoName, { color: colors.foreground }]}>MindMate</Text>
@@ -323,7 +321,7 @@ export default function ProfileScreen() {
           </Animated.View>
 
           {/* Logout */}
-          <Animated.View entering={FadeInUp.delay(360).springify()}>
+          <Animated.View entering={FadeInUp.delay(360)}>
             <TouchableOpacity
               onPress={handleLogout}
               activeOpacity={0.85}

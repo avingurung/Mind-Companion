@@ -17,13 +17,11 @@ import Animated, {
   withTiming,
   withRepeat,
   withSequence,
-  withSpring,
   cancelAnimation,
   Easing,
   FadeInDown,
   FadeInUp,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 
@@ -48,18 +46,30 @@ function formatTime(s: number) {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
-function TensionMeter({ phase }: { phase: Phase }) {
+function TensionMeter({
+  phase,
+  isPaused,
+  durationMs,
+}: {
+  phase: Phase;
+  isPaused: boolean;
+  durationMs: number;
+}) {
   const width = useSharedValue(0);
 
   useEffect(() => {
-    if (phase === "tense") {
-      width.value = withTiming(100, { duration: 7000, easing: Easing.linear });
-    } else if (phase === "release") {
-      width.value = withTiming(0, { duration: 20000, easing: Easing.out(Easing.cubic) });
-    } else {
-      width.value = 0;
+    if (isPaused) {
+      cancelAnimation(width);
+      return;
     }
-  }, [phase]);
+    if (phase === "tense") {
+      width.value = withTiming(100, { duration: durationMs, easing: Easing.linear });
+    } else if (phase === "release") {
+      width.value = withTiming(0, { duration: durationMs, easing: Easing.out(Easing.cubic) });
+    } else {
+      width.value = withTiming(0, { duration: 300 });
+    }
+  }, [phase, isPaused, durationMs]);
 
   const meterStyle = useAnimatedStyle(() => ({
     width: `${width.value}%` as any,
@@ -76,35 +86,62 @@ function TensionMeter({ phase }: { phase: Phase }) {
   );
 }
 
-function MainCircle({ phase, countdown, muscleGroup }: { phase: Phase; countdown: number; muscleGroup: typeof MUSCLE_GROUPS[0] }) {
+function MainCircle({
+  phase,
+  countdown,
+  muscleGroup,
+  isPaused,
+  durationMs,
+}: {
+  phase: Phase;
+  countdown: number;
+  muscleGroup: typeof MUSCLE_GROUPS[0];
+  isPaused: boolean;
+  durationMs: number;
+}) {
   const scale   = useSharedValue(1);
   const opacity = useSharedValue(0.6);
 
   useEffect(() => {
+    if (isPaused) {
+      cancelAnimation(scale);
+      cancelAnimation(opacity);
+      return;
+    }
     if (phase === "tense") {
-      scale.value   = withTiming(1.12, { duration: 7000, easing: Easing.out(Easing.cubic) });
+      scale.value   = withTiming(1.12, { duration: durationMs, easing: Easing.out(Easing.cubic) });
       opacity.value = withRepeat(withSequence(
         withTiming(1, { duration: 500 }),
         withTiming(0.7, { duration: 500 }),
       ), -1, true);
     } else if (phase === "release") {
-      scale.value   = withTiming(0.88, { duration: 20000, easing: Easing.out(Easing.cubic) });
+      scale.value   = withTiming(0.88, { duration: durationMs, easing: Easing.out(Easing.cubic) });
       opacity.value = withTiming(0.5, { duration: 1000 });
     } else {
-      scale.value   = withSpring(1, { damping: 12 });
-      opacity.value = withTiming(0.6);
+      scale.value   = withTiming(1, { duration: 300 });
+      opacity.value = withTiming(0.6, { duration: 300 });
     }
-  }, [phase]);
+  }, [phase, isPaused, durationMs]);
 
   const circleStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }], opacity: opacity.value }));
 
-  const circleColors: [string, string] = phase === "tense"
+  const circleColors: [string, string] = isPaused
+    ? ["rgba(245,158,11,0.8)", "rgba(239,68,68,0.6)"]
+    : phase === "tense"
     ? ["#EF4444CC", "#F59E0BCC"]
     : phase === "release"
     ? ["#6C63FFCC", "#22C55ECC"]
     : ["#6C63FFCC", "#8B5CF6CC"];
 
-  const phaseLabel = phase === "idle" ? "Ready" : phase === "tense" ? "TENSE" : phase === "release" ? "RELEASE" : "Done";
+  const phaseLabel = isPaused
+    ? "PAUSED"
+    : phase === "idle"
+    ? "Ready"
+    : phase === "tense"
+    ? "TENSE"
+    : phase === "release"
+    ? "RELEASE"
+    : "Done";
 
   return (
     <Animated.View style={[styles.mainCircleWrapper, circleStyle]}>
@@ -126,16 +163,22 @@ export default function RelaxationScreen() {
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const [phase,       setPhase]       = useState<Phase>("idle");
-  const [muscleIdx,   setMuscleIdx]   = useState(0);
-  const [countdown,   setCountdown]   = useState(0);
-  const [sessionSecs, setSessionSecs] = useState(0);
-  const [completed,   setCompleted]   = useState(false);
+  const [phase,             setPhase]             = useState<Phase>("idle");
+  const [muscleIdx,         setMuscleIdx]         = useState(0);
+  const [countdown,         setCountdown]         = useState(0);
+  const [sessionSecs,       setSessionSecs]       = useState(0);
+  const [completed,         setCompleted]         = useState(false);
+  const [isPaused,          setIsPaused]          = useState(false);
+  const [phaseAnimDurationMs, setPhaseAnimDurationMs] = useState(7000);
 
-  const isRunningRef  = useRef(false);
-  const phaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const sessionRef    = useRef<ReturnType<typeof setInterval> | null>(null);
-  const countdownRef  = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isRunningRef    = useRef(false);
+  const phaseTimerRef   = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sessionRef      = useRef<ReturnType<typeof setInterval> | null>(null);
+  const countdownRef    = useRef<ReturnType<typeof setInterval> | null>(null);
+  const liveCountdownRef    = useRef(0);
+  const pausedRemainingRef  = useRef<number | null>(null);
+  const pausedPhaseRef      = useRef<Phase>("idle");
+  const muscleIdxRef        = useRef(0);
 
   const clearTimers = () => {
     if (phaseTimerRef.current) clearTimeout(phaseTimerRef.current);
@@ -143,19 +186,31 @@ export default function RelaxationScreen() {
     if (countdownRef.current)  clearInterval(countdownRef.current);
   };
 
+  const clearPhaseTimers = () => {
+    if (phaseTimerRef.current) clearTimeout(phaseTimerRef.current);
+    if (countdownRef.current)  clearInterval(countdownRef.current);
+  };
+
   const startCountdown = (duration: number) => {
     setCountdown(duration);
+    liveCountdownRef.current = duration;
     if (countdownRef.current) clearInterval(countdownRef.current);
     countdownRef.current = setInterval(() => {
-      setCountdown((prev) => { if (prev <= 1) { clearInterval(countdownRef.current!); return 0; } return prev - 1; });
+      setCountdown((prev) => {
+        const next = prev <= 1 ? 0 : prev - 1;
+        liveCountdownRef.current = next;
+        if (prev <= 1) clearInterval(countdownRef.current!);
+        return next;
+      });
     }, 1000);
   };
 
-  const startRelease = useCallback((idx: number) => {
+  const startRelease = useCallback((idx: number, durationOverride?: number) => {
     const group = MUSCLE_GROUPS[idx];
+    const duration = durationOverride ?? group.releaseDuration;
     setPhase("release");
-    startCountdown(group.releaseDuration);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPhaseAnimDurationMs(duration * 1000);
+    startCountdown(duration);
 
     phaseTimerRef.current = setTimeout(() => {
       if (!isRunningRef.current) return;
@@ -165,32 +220,56 @@ export default function RelaxationScreen() {
         setCompleted(true);
         isRunningRef.current = false;
         clearTimers();
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       } else {
         setMuscleIdx(next);
+        muscleIdxRef.current = next;
         startTense(next);
       }
-    }, group.releaseDuration * 1000);
+    }, duration * 1000);
   }, []);
 
-  const startTense = useCallback((idx: number) => {
+  const startTense = useCallback((idx: number, durationOverride?: number) => {
     const group = MUSCLE_GROUPS[idx];
+    const duration = durationOverride ?? group.tenseDuration;
     setPhase("tense");
     setMuscleIdx(idx);
-    startCountdown(group.tenseDuration);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    muscleIdxRef.current = idx;
+    setPhaseAnimDurationMs(duration * 1000);
+    startCountdown(duration);
 
     phaseTimerRef.current = setTimeout(() => {
       if (!isRunningRef.current) return;
       startRelease(idx);
-    }, group.tenseDuration * 1000);
+    }, duration * 1000);
   }, [startRelease]);
 
   const handleStart = () => {
     isRunningRef.current = true;
     sessionRef.current = setInterval(() => setSessionSecs((s) => s + 1), 1000);
     startTense(0);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+  };
+
+  const handlePause = () => {
+    pausedRemainingRef.current = liveCountdownRef.current;
+    pausedPhaseRef.current = phase;
+    isRunningRef.current = false;
+    clearPhaseTimers();
+    if (sessionRef.current) clearInterval(sessionRef.current);
+    setIsPaused(true);
+  };
+
+  const handleResume = () => {
+    isRunningRef.current = true;
+    setIsPaused(false);
+    sessionRef.current = setInterval(() => setSessionSecs((s) => s + 1), 1000);
+    const remaining = pausedRemainingRef.current ?? 1;
+    const savedPhase = pausedPhaseRef.current;
+    pausedRemainingRef.current = null;
+    if (savedPhase === "tense") {
+      startTense(muscleIdxRef.current, remaining);
+    } else if (savedPhase === "release") {
+      startRelease(muscleIdxRef.current, remaining);
+    }
   };
 
   const handleStop = () => {
@@ -202,13 +281,15 @@ export default function RelaxationScreen() {
   useEffect(() => () => clearTimers(), []);
 
   const muscle = MUSCLE_GROUPS[muscleIdx];
+  const isActive = phase !== "idle" && phase !== "complete";
+  const remainingGroups = MUSCLE_GROUPS.length - muscleIdx - 1;
 
   if (completed) {
     return (
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, backgroundColor: "#0F0A2A" }}>
         <LinearGradient colors={["#0F0A2A", "#1A1040", "#2D1B69"]} style={StyleSheet.absoluteFill} />
         <View style={[styles.completedContainer, { paddingTop: topPadding }]}>
-          <Animated.View entering={FadeInDown.springify()} style={{ alignItems: "center" }}>
+          <Animated.View entering={FadeInDown} style={{ alignItems: "center" }}>
             <Text style={{ fontSize: 72, marginBottom: 16 }}>🧘</Text>
             <Text style={styles.completedTitle}>Fully Relaxed!</Text>
             <Text style={styles.completedSub}>
@@ -236,9 +317,15 @@ export default function RelaxationScreen() {
   }
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: "#0F0A2A" }}>
       <LinearGradient colors={["#0F0A2A", "#1A1040", "#0F0A2A"]} style={StyleSheet.absoluteFill} />
-      <View style={[styles.ambientGlow, { backgroundColor: phase === "tense" ? "#EF444430" : "#6C63FF30" }]} />
+      <View style={[styles.ambientGlow, {
+        backgroundColor: isPaused
+          ? "#F59E0B30"
+          : phase === "tense"
+          ? "#EF444430"
+          : "#6C63FF30",
+      }]} />
 
       <LinearGradient
         colors={["#1A1838", "#201E42"]}
@@ -258,8 +345,16 @@ export default function RelaxationScreen() {
             <Text style={styles.topBarTitle}>Progressive Relaxation</Text>
           </View>
           <View style={styles.timerBadge}>
-            <View style={[styles.timerDot, { backgroundColor: phase !== "idle" ? "#A78BFA" : "#555" }]} />
-            <Text style={styles.timerText}>{formatTime(sessionSecs)}</Text>
+            <View style={[styles.timerDot, {
+              backgroundColor: isPaused
+                ? "#F59E0B"
+                : isActive
+                ? "#A78BFA"
+                : "#555",
+            }]} />
+            <Text style={styles.timerText}>
+              {isPaused ? "PAUSED" : formatTime(sessionSecs)}
+            </Text>
           </View>
         </View>
       </LinearGradient>
@@ -269,7 +364,7 @@ export default function RelaxationScreen() {
         contentContainerStyle={[styles.body, { paddingBottom: bottomPadding + 40 }]}
         showsVerticalScrollIndicator={false}
       >
-        <Animated.View entering={FadeInDown.delay(0).springify()} style={styles.progressRow}>
+        <Animated.View entering={FadeInDown.delay(0)} style={styles.progressRow}>
           {MUSCLE_GROUPS.map((_, i) => (
             <View
               key={i}
@@ -278,32 +373,60 @@ export default function RelaxationScreen() {
                 i < muscleIdx
                   ? { backgroundColor: "#22C55E", width: 8 }
                   : i === muscleIdx
-                  ? { backgroundColor: "#6C63FF", width: 20 }
+                  ? { backgroundColor: isPaused ? "#F59E0B" : "#6C63FF", width: 20 }
                   : { backgroundColor: "rgba(255,255,255,0.15)", width: 8 },
               ]}
             />
           ))}
         </Animated.View>
-        <Text style={styles.progressLabel}>{muscleIdx + 1} of {MUSCLE_GROUPS.length} · {muscle.label}</Text>
+        <Text style={styles.progressLabel}>
+          {muscleIdx + 1} of {MUSCLE_GROUPS.length} · {muscle.label}
+        </Text>
 
-        <MainCircle phase={phase} countdown={countdown} muscleGroup={muscle} />
+        <MainCircle
+          phase={phase}
+          countdown={countdown}
+          muscleGroup={muscle}
+          isPaused={isPaused}
+          durationMs={phaseAnimDurationMs}
+        />
 
-        <Animated.View entering={FadeInDown.delay(120).springify()} style={styles.meterSection}>
+        <Animated.View entering={FadeInDown.delay(120)} style={styles.meterSection}>
           <View style={styles.meterLabels}>
-            <Text style={styles.meterLabel}>{phase === "tense" ? "Building tension..." : phase === "release" ? "Releasing..." : "Tension level"}</Text>
-            <Text style={[styles.meterValue, { color: phase === "tense" ? "#EF4444" : "#6C63FF" }]}>
-              {phase === "tense" ? "TENSE" : phase === "release" ? "RELEASING" : "—"}
+            <Text style={styles.meterLabel}>
+              {isPaused
+                ? "Paused"
+                : phase === "tense"
+                ? "Building tension..."
+                : phase === "release"
+                ? "Releasing..."
+                : "Tension level"}
+            </Text>
+            <Text style={[styles.meterValue, {
+              color: isPaused ? "#F59E0B" : phase === "tense" ? "#EF4444" : "#6C63FF",
+            }]}>
+              {isPaused ? "PAUSED" : phase === "tense" ? "TENSE" : phase === "release" ? "RELEASING" : "—"}
             </Text>
           </View>
-          <TensionMeter phase={phase} />
+          <TensionMeter phase={phase} isPaused={isPaused} durationMs={phaseAnimDurationMs} />
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(160).springify()} style={styles.instructionCard}>
+        <Animated.View entering={FadeInDown.delay(160)} style={styles.instructionCard}>
           <Text style={styles.instructionTitle}>
-            {phase === "idle" ? "Get Ready" : phase === "tense" ? "Tense Now" : phase === "release" ? "Release & Relax" : "Complete!"}
+            {isPaused
+              ? "Session Paused"
+              : phase === "idle"
+              ? "Get Ready"
+              : phase === "tense"
+              ? "Tense Now"
+              : phase === "release"
+              ? "Release & Relax"
+              : "Complete!"}
           </Text>
           <Text style={styles.instructionText}>
-            {phase === "idle"
+            {isPaused
+              ? "Take a moment. Tap Resume when you're ready to continue from where you left off."
+              : phase === "idle"
               ? "Find a comfortable position — lying down is best. We'll work through each muscle group, tensing then releasing. Press Start when ready."
               : phase === "tense"
               ? muscle.tenseInstruction
@@ -311,8 +434,8 @@ export default function RelaxationScreen() {
           </Text>
         </Animated.View>
 
-        {phase !== "complete" && (
-          <Animated.View entering={FadeInDown.delay(200).springify()}>
+        {isActive && !isPaused && remainingGroups > 0 && (
+          <Animated.View entering={FadeInDown.delay(200)}>
             <Text style={styles.upcomingTitle}>Coming up</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.upcomingRow}>
               {MUSCLE_GROUPS.slice(muscleIdx + 1, muscleIdx + 4).map((g) => (
@@ -321,11 +444,16 @@ export default function RelaxationScreen() {
                   <Text style={styles.upcomingLabel}>{g.label}</Text>
                 </View>
               ))}
+              {remainingGroups > 3 && (
+                <View style={styles.upcomingChip}>
+                  <Text style={styles.upcomingLabel}>+{remainingGroups - 3} more</Text>
+                </View>
+              )}
             </ScrollView>
           </Animated.View>
         )}
 
-        <Animated.View entering={FadeInUp.delay(240).springify()} style={styles.controls}>
+        <Animated.View entering={FadeInUp.delay(240)} style={styles.controls}>
           {phase === "idle" ? (
             <TouchableOpacity onPress={handleStart} activeOpacity={0.88} style={styles.startBtnWrapper}>
               <LinearGradient colors={["#6C63FF", "#8B5CF6"]} style={styles.startBtn}>
@@ -341,24 +469,70 @@ export default function RelaxationScreen() {
                 </View>
                 <Text style={styles.stopBtnText}>End</Text>
               </TouchableOpacity>
-              <View style={styles.phaseIndicator}>
-                <View style={[styles.phaseTag, { backgroundColor: phase === "tense" ? "#EF444430" : "#6C63FF30", borderColor: phase === "tense" ? "#EF4444" : "#6C63FF" }]}>
-                  <Text style={[styles.phaseTagText, { color: phase === "tense" ? "#EF4444" : "#6C63FF" }]}>
-                    {phase === "tense" ? "TENSE" : "RELEASE"} · {countdown}s
+
+              <TouchableOpacity
+                onPress={isPaused ? handleResume : handlePause}
+                activeOpacity={0.88}
+              >
+                <LinearGradient
+                  colors={
+                    isPaused
+                      ? ["#6C63FF", "#8B5CF6"]
+                      : ["rgba(255,255,255,0.14)", "rgba(255,255,255,0.06)"]
+                  }
+                  style={styles.pauseResumeBtn}
+                >
+                  <Feather
+                    name={isPaused ? "play" : "pause"}
+                    size={26}
+                    color="#fff"
+                  />
+                </LinearGradient>
+              </TouchableOpacity>
+
+              <View style={[styles.phaseTag, {
+                backgroundColor: isPaused
+                  ? "rgba(245,158,11,0.15)"
+                  : phase === "tense"
+                  ? "#EF444430"
+                  : "#6C63FF30",
+                borderColor: isPaused
+                  ? "#F59E0B"
+                  : phase === "tense"
+                  ? "#EF4444"
+                  : "#6C63FF",
+              }]}>
+                <Text style={[styles.phaseTagText, {
+                  color: isPaused
+                    ? "#F59E0B"
+                    : phase === "tense"
+                    ? "#EF4444"
+                    : "#6C63FF",
+                }]}>
+                  {isPaused ? "PAUSED" : phase === "tense" ? "TENSE" : "RELEASE"}
+                </Text>
+                {!isPaused && (
+                  <Text style={[styles.phaseTagCountdown, {
+                    color: phase === "tense" ? "#EF4444" : "#6C63FF",
+                  }]}>
+                    {countdown}s
                   </Text>
-                </View>
+                )}
               </View>
-              <View style={{ width: 56 }} />
             </View>
           )}
         </Animated.View>
 
-        <Animated.View entering={FadeInUp.delay(300).springify()} style={styles.tipCard}>
+        <Animated.View entering={FadeInUp.delay(300)} style={styles.tipCard}>
           <Feather name="info" size={13} color="rgba(167,139,250,0.7)" />
           <Text style={styles.tipText}>
-            {phase === "tense"
+            {isPaused
+              ? "Your session is saved. Resume whenever you're ready."
+              : phase === "tense"
               ? "Tense the muscle firmly but not painfully. Hold the tension steady for the full count."
-              : "Focus on the contrast. The release after tension feels deeply satisfying."}
+              : phase === "release"
+              ? "Focus on the contrast. The release after tension feels deeply satisfying."
+              : "Work through each muscle group from hands to feet for full-body relaxation."}
           </Text>
         </Animated.View>
       </ScrollView>
@@ -406,9 +580,11 @@ const styles = StyleSheet.create({
   stopBtn: { alignItems: "center", gap: 6, width: 56 },
   stopBtnInner: { width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
   stopBtnText: { fontSize: 11, fontWeight: "600", color: "rgba(255,255,255,0.4)" },
+  pauseResumeBtn: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)" },
   phaseIndicator: { flex: 1, alignItems: "center" },
-  phaseTag: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, borderWidth: 1 },
-  phaseTagText: { fontSize: 13, fontWeight: "800", letterSpacing: 0.5 },
+  phaseTag: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, alignItems: "center", minWidth: 80 },
+  phaseTagText: { fontSize: 11, fontWeight: "800", letterSpacing: 0.5 },
+  phaseTagCountdown: { fontSize: 18, fontWeight: "200", letterSpacing: -1 },
   tipCard: { flexDirection: "row", gap: 8, width: "100%", backgroundColor: "rgba(255,255,255,0.05)", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", alignItems: "flex-start" },
   tipText: { flex: 1, color: "rgba(255,255,255,0.45)", fontSize: 12, lineHeight: 18 },
   completedContainer: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32 },

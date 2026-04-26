@@ -14,21 +14,17 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
-import * as Haptics from "expo-haptics";
 
 import { useColors } from "@/hooks/useColors";
 
 // ─── Page meta ────────────────────────────────────────────────────────────────
-const PAGE_META: Record<
-  string,
-  { title: string; icon: string; iconColor: string; gradientColors: [string, string] }
-> = {
-  privacy:  { title: "Privacy Settings",  icon: "lock",           iconColor: "#6C63FF", gradientColors: ["#6C63FF", "#9B8FFF"] },
-  export:   { title: "Export My Data",    icon: "download",       iconColor: "#7C3AED", gradientColors: ["#7C3AED", "#A78BFA"] },
-  security: { title: "Data & Security",   icon: "shield",         iconColor: "#8B5CF6", gradientColors: ["#4F46E5", "#7C3AED"] },
-  help:     { title: "Help & FAQ",        icon: "help-circle",    iconColor: "#6C63FF", gradientColors: ["#6C63FF", "#9B8FFF"] },
-  rate:     { title: "Rate MindMate",     icon: "star",           iconColor: "#F59E0B", gradientColors: ["#D97706", "#F59E0B"] },
-  feedback: { title: "Send Feedback",     icon: "message-square", iconColor: "#7C3AED", gradientColors: ["#7C3AED", "#A78BFA"] },
+const PAGE_TITLE: Record<string, string> = {
+  privacy:  "Privacy Settings",
+  export:   "Export My Data",
+  security: "Data & Security",
+  help:     "Help & FAQ",
+  rate:     "Rate MindMate",
+  feedback: "Send Feedback",
 };
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
@@ -70,7 +66,6 @@ function ToggleItem({
       <Switch
         value={value}
         onValueChange={(v) => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           onChange(v);
         }}
         trackColor={{ false: "#DDD8FF", true: "#6C63FF" }}
@@ -178,7 +173,7 @@ function ExportPage({ colors }: { colors: ReturnType<typeof useColors> }) {
           {(["json", "csv", "pdf"] as const).map((f) => (
             <TouchableOpacity
               key={f}
-              onPress={() => { setFormat(f); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+              onPress={() => { setFormat(f); }}
               style={[
                 styles.formatChip,
                 {
@@ -198,7 +193,6 @@ function ExportPage({ colors }: { colors: ReturnType<typeof useColors> }) {
 
       <TouchableOpacity
         onPress={() => {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           Alert.alert("Export Started", `Your data will be exported as .${format.toUpperCase()}. This may take a moment.`);
         }}
         style={styles.primaryBtn}
@@ -240,7 +234,6 @@ function SecurityPage({ colors }: { colors: ReturnType<typeof useColors> }) {
         </Text>
         <TouchableOpacity
           onPress={() => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             Alert.alert(
               "Delete Account",
               "This will permanently delete all your data. This action cannot be undone.",
@@ -289,7 +282,6 @@ function HelpPage({ colors }: { colors: ReturnType<typeof useColors> }) {
           <View key={i} style={i < FAQ_ITEMS.length - 1 ? { borderBottomWidth: 1, borderBottomColor: colors.border } : undefined}>
             <TouchableOpacity
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 setOpenIdx(openIdx === i ? null : i);
               }}
               style={styles.faqQuestion}
@@ -346,7 +338,6 @@ function RatePage({ colors }: { colors: ReturnType<typeof useColors> }) {
               <TouchableOpacity
                 key={s}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                   setRating(s);
                 }}
                 activeOpacity={0.8}
@@ -361,7 +352,6 @@ function RatePage({ colors }: { colors: ReturnType<typeof useColors> }) {
           <TouchableOpacity
             onPress={() => {
               if (rating === 0) return;
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
               setSubmitted(true);
             }}
             style={[styles.primaryBtn, { opacity: rating === 0 ? 0.45 : 1 }]}
@@ -419,7 +409,7 @@ function FeedbackPage({ colors }: { colors: ReturnType<typeof useColors> }) {
           {categories.map((c) => (
             <TouchableOpacity
               key={c.id}
-              onPress={() => { setCategory(c.id); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+              onPress={() => { setCategory(c.id); }}
               style={[
                 styles.categoryChip,
                 {
@@ -462,7 +452,6 @@ function FeedbackPage({ colors }: { colors: ReturnType<typeof useColors> }) {
       <TouchableOpacity
         onPress={() => {
           if (!message.trim()) return;
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           setSubmitted(true);
         }}
         style={[styles.primaryBtn, { opacity: message.trim() ? 1 : 0.45 }]}
@@ -485,7 +474,7 @@ export default function SettingsPagesScreen() {
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : 0;
-  const meta = PAGE_META[page ?? "help"] ?? PAGE_META.help;
+  const title = PAGE_TITLE[page ?? "help"] ?? PAGE_TITLE.help;
 
   const renderPage = () => {
     switch (page) {
@@ -503,7 +492,7 @@ export default function SettingsPagesScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {/* Header */}
       <LinearGradient
-        colors={meta.gradientColors}
+        colors={["#1A1838", "#201E42"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: topPadding + 8 }]}
@@ -516,12 +505,7 @@ export default function SettingsPagesScreen() {
           <Feather name="arrow-left" size={20} color="#fff" />
         </TouchableOpacity>
 
-        <View style={styles.headerCenter}>
-          <View style={[styles.headerIcon, { backgroundColor: "rgba(255,255,255,0.22)" }]}>
-            <Feather name={meta.icon as any} size={22} color="#fff" />
-          </View>
-          <Text style={styles.headerTitle}>{meta.title}</Text>
-        </View>
+        <Text style={styles.headerTitle}>{title}</Text>
 
         <View style={{ width: 40 }} />
       </LinearGradient>
@@ -558,17 +542,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.2)",
-  },
-  headerCenter: {
-    alignItems: "center",
-    gap: 8,
-  },
-  headerIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
   },
   headerTitle: {
     color: "#fff",

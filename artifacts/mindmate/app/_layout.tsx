@@ -22,12 +22,13 @@ function RootLayoutNav() {
         statusBarTranslucent: false,
         statusBarColor: "#171525",
         statusBarBackgroundColor: "#171525",
+        detachPreviousScreen: false,
       }}
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="login"        options={{ animation: "fade" }} />
       <Stack.Screen name="welcome"      options={{ animation: "fade" }} />
-      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
       <Stack.Screen name="edit-profile" options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="settings-pages" options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="settings"     options={{ animation: "slide_from_right" }} />

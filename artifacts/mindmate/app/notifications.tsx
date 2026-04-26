@@ -16,11 +16,9 @@ import Animated, {
   FadeInRight,
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   withTiming,
   SlideInRight,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 
@@ -172,7 +170,6 @@ function NotifCard({
   }));
 
   const handleAction = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onRead(notif.id);
     if (notif.action === "Check in now" || notif.action === "Keep streak") {
       router.push("/checkin");
@@ -190,19 +187,18 @@ function NotifCard({
 
   return (
     <Animated.View
-      entering={FadeInDown.delay(index * 60).springify()}
+      entering={FadeInDown.delay(index * 60)}
       style={style}
     >
       <TouchableOpacity
         onPressIn={() => {
-          scale.value = withSpring(0.98, { damping: 12 });
+          scale.value = withTiming(0.98, { duration: 100 });
         }}
         onPressOut={() => {
-          scale.value = withSpring(1, { damping: 12 });
+          scale.value = withTiming(1, { duration: 100 });
         }}
         onPress={() => {
           onRead(notif.id);
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         }}
         activeOpacity={1}
         style={[
@@ -288,7 +284,6 @@ function NotifCard({
           <TouchableOpacity
             onPress={() => {
               onDismiss(notif.id);
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             }}
             style={styles.dismissBtn}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -306,7 +301,7 @@ function EmptyState() {
   const colors = useColors();
   return (
     <Animated.View
-      entering={FadeInDown.delay(100).springify()}
+      entering={FadeInDown.delay(100)}
       style={styles.emptyState}
     >
       <LinearGradient
@@ -350,7 +345,6 @@ export default function NotificationsScreen() {
   };
 
   const markAllRead = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   };
 
@@ -359,7 +353,6 @@ export default function NotificationsScreen() {
   };
 
   const clearAll = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     setNotifications([]);
   };
 
@@ -376,7 +369,7 @@ export default function NotificationsScreen() {
         <View style={styles.headerDecor2} />
 
         <Animated.View
-          entering={FadeInDown.delay(0).springify()}
+          entering={FadeInDown.delay(0)}
           style={styles.headerTop}
         >
           <TouchableOpacity
@@ -404,7 +397,7 @@ export default function NotificationsScreen() {
 
         {/* Stats row */}
         <Animated.View
-          entering={FadeInDown.delay(80).springify()}
+          entering={FadeInDown.delay(80)}
           style={styles.statsRow}
         >
           <View style={styles.statPill}>
@@ -426,7 +419,7 @@ export default function NotificationsScreen() {
 
       {/* Filter tabs */}
       <Animated.View
-        entering={FadeInDown.delay(120).springify()}
+        entering={FadeInDown.delay(120)}
         style={[
           styles.filterRow,
           { backgroundColor: colors.card, borderBottomColor: colors.border },
@@ -437,7 +430,6 @@ export default function NotificationsScreen() {
             key={f}
             onPress={() => {
               setFilter(f);
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             }}
             style={[styles.filterTab, filter === f && styles.filterTabActive]}
           >

@@ -15,7 +15,6 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   useAnimatedScrollHandler,
-  withSpring,
   withTiming,
   withSequence,
   withRepeat,
@@ -25,7 +24,6 @@ import Animated, {
   Easing,
 } from "react-native-reanimated";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
@@ -129,8 +127,8 @@ function AnimatedEmoji({
   const rotate = useSharedValue(-8);
 
   useEffect(() => {
-    scale.value = withSpring(1, { damping: 8, stiffness: 100 });
-    rotate.value = withSpring(0, { damping: 10 });
+    scale.value = withTiming(1, { duration: 250 });
+    rotate.value = withTiming(0, { duration: 250 });
   }, [emoji]);
 
   const style = useAnimatedStyle(() => ({
@@ -168,7 +166,7 @@ function FeaturePill({
     opacity.value = withDelay(300 + index * 90, withTiming(1, { duration: 350 }));
     translateY.value = withDelay(
       300 + index * 90,
-      withSpring(0, { damping: 14, stiffness: 120 })
+      withTiming(0, { duration: 300 })
     );
   }, []);
 
@@ -199,7 +197,7 @@ function Slide({ slide }: { slide: (typeof SLIDES)[0] }) {
 
   useEffect(() => {
     titleOpacity.value = withDelay(80, withTiming(1, { duration: 400 }));
-    titleY.value = withDelay(80, withSpring(0, { damping: 14 }));
+    titleY.value = withDelay(80, withTiming(0, { duration: 300 }));
   }, [slide.id]);
 
   const titleStyle = useAnimatedStyle(() => ({
@@ -276,15 +274,13 @@ export default function WelcomeScreen() {
 
   const completeOnboarding = async () => {
     await AsyncStorage.setItem(ONBOARDING_KEY, "true");
-    router.replace("/(tabs)");
+    router.replace("/login");
   };
 
   const goNext = () => {
     if (isLast) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       completeOnboarding();
     } else {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       const next = activeIdx + 1;
       setActiveIdx(next);
       flatListRef.current?.scrollToIndex({ index: next, animated: true });
@@ -293,19 +289,17 @@ export default function WelcomeScreen() {
 
   const goBack = () => {
     if (activeIdx === 0) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const prev = activeIdx - 1;
     setActiveIdx(prev);
     flatListRef.current?.scrollToIndex({ index: prev, animated: true });
   };
 
   const skip = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     completeOnboarding();
   };
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: "#0F0E1A" }}>
       {/* Background gradient — changes per slide */}
       <LinearGradient
         colors={activeSlide.gradient}

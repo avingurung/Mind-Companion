@@ -18,11 +18,9 @@ import Animated, {
   FadeInUp,
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 
@@ -54,7 +52,7 @@ function InputField({
   const [focused, setFocused] = useState(false);
 
   return (
-    <Animated.View entering={FadeInDown.delay(delay ?? 0).springify()} style={styles.fieldWrapper}>
+    <Animated.View entering={FadeInDown.delay(delay ?? 0)} style={styles.fieldWrapper}>
       <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{label}</Text>
       <View style={[
         styles.fieldContainer,
@@ -95,9 +93,9 @@ function GoalPill({ text, selected, onPress }: { text: string; selected: boolean
   return (
     <Animated.View style={style}>
       <TouchableOpacity
-        onPressIn={() => { scale.value = withSpring(0.94, { damping: 12 }); }}
-        onPressOut={() => { scale.value = withSpring(1, { damping: 12 }); }}
-        onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress(); }}
+        onPressIn={() => { scale.value = withTiming(0.94, { duration: 100 }); }}
+        onPressOut={() => { scale.value = withTiming(1, { duration: 100 }); }}
+        onPress={() => { onPress(); }}
         activeOpacity={1}
         style={[
           styles.goalPill,
@@ -145,10 +143,9 @@ export default function EditProfileScreen() {
       return;
     }
     saveScale.value = withSequence(
-      withSpring(0.93, { damping: 8 }),
-      withSpring(1, { damping: 12 })
+      withTiming(0.93, { duration: 80 }),
+      withTiming(1, { duration: 100 })
     );
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setSaved(true);
     setTimeout(() => {
       setSaved(false);
@@ -190,10 +187,10 @@ export default function EditProfileScreen() {
         </View>
 
         {/* Avatar section in header */}
-        <Animated.View entering={FadeInDown.delay(80).springify()} style={styles.avatarSection}>
+        <Animated.View entering={FadeInDown.delay(80)} style={styles.avatarSection}>
           <TouchableOpacity
             style={styles.avatarWrapper}
-            onPress={() => { setShowAvatars(!showAvatars); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+            onPress={() => { setShowAvatars(!showAvatars); }}
             activeOpacity={0.85}
           >
             <View style={styles.avatarCircle}>
@@ -216,7 +213,7 @@ export default function EditProfileScreen() {
 
         {/* Avatar picker */}
         {showAvatars && (
-          <Animated.View entering={FadeInDown.springify()} style={[styles.avatarPicker, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Animated.View entering={FadeInDown} style={[styles.avatarPicker, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.pickerTitle, { color: colors.foreground }]}>Choose your avatar</Text>
             <View style={styles.avatarGrid}>
               {AVATARS.map((emoji) => (
@@ -230,7 +227,6 @@ export default function EditProfileScreen() {
                   onPress={() => {
                     setSelectedAvatar(emoji);
                     setShowAvatars(false);
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                   }}
                   activeOpacity={0.8}
                 >
@@ -242,7 +238,7 @@ export default function EditProfileScreen() {
         )}
 
         {/* Personal Info */}
-        <Animated.View entering={FadeInDown.delay(0).springify()} style={styles.sectionHeader}>
+        <Animated.View entering={FadeInDown.delay(0)} style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Personal Info</Text>
         </Animated.View>
 
@@ -253,12 +249,12 @@ export default function EditProfileScreen() {
         <InputField label="Location" value={location} onChangeText={setLocation} placeholder="City, Country" icon="map-pin" iconColor="#6C63FF" delay={200} />
 
         {/* Wellness Goals */}
-        <Animated.View entering={FadeInDown.delay(240).springify()} style={styles.sectionHeader}>
+        <Animated.View entering={FadeInDown.delay(240)} style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Wellness Goals</Text>
           <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>Select all that apply</Text>
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(260).springify()} style={styles.goalsGrid}>
+        <Animated.View entering={FadeInDown.delay(260)} style={styles.goalsGrid}>
           {MOODS_GOALS.map((goal) => (
             <GoalPill
               key={goal}
@@ -270,12 +266,12 @@ export default function EditProfileScreen() {
         </Animated.View>
 
         {/* Notification preferences */}
-        <Animated.View entering={FadeInDown.delay(320).springify()} style={styles.sectionHeader}>
+        <Animated.View entering={FadeInDown.delay(320)} style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Check-in Time</Text>
           <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>When do you prefer to check in?</Text>
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(340).springify()} style={styles.timeGrid}>
+        <Animated.View entering={FadeInDown.delay(340)} style={styles.timeGrid}>
           {[
             { label: "Morning", time: "8:00 AM", emoji: "🌅" },
             { label: "Afternoon", time: "2:00 PM", emoji: "☀️" },
@@ -291,7 +287,7 @@ export default function EditProfileScreen() {
                   { backgroundColor: colors.card, borderColor: selected ? "#6C63FF" : colors.border },
                   selected && { borderWidth: 1.5, backgroundColor: "#6C63FF12" },
                 ]}
-                onPress={() => { setSelected(!selected); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+                onPress={() => { setSelected(!selected); }}
                 activeOpacity={0.85}
               >
                 <Text style={{ fontSize: 24, marginBottom: 6 }}>{item.emoji}</Text>
@@ -308,11 +304,11 @@ export default function EditProfileScreen() {
         </Animated.View>
 
         {/* Danger zone */}
-        <Animated.View entering={FadeInDown.delay(400).springify()} style={styles.sectionHeader}>
+        <Animated.View entering={FadeInDown.delay(400)} style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: "#EF4444" }]}>Danger Zone</Text>
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(420).springify()} style={[styles.dangerCard, { borderColor: "#EF444425", backgroundColor: "#EF444408" }]}>
+        <Animated.View entering={FadeInDown.delay(420)} style={[styles.dangerCard, { borderColor: "#EF444425", backgroundColor: "#EF444408" }]}>
           <View style={styles.dangerRow}>
             <View>
               <Text style={styles.dangerLabel}>Reset all data</Text>
@@ -321,7 +317,6 @@ export default function EditProfileScreen() {
             <TouchableOpacity
               style={styles.dangerBtn}
               onPress={() => {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
                 Alert.alert(
                   "Reset All Data",
                   "This will permanently delete all your mood entries and history. This cannot be undone.",
@@ -338,7 +333,7 @@ export default function EditProfileScreen() {
         </Animated.View>
 
         {/* Save button */}
-        <Animated.View entering={FadeInUp.delay(460).springify()} style={styles.saveWrapper}>
+        <Animated.View entering={FadeInUp.delay(460)} style={styles.saveWrapper}>
           <Animated.View style={saveStyle}>
             <TouchableOpacity onPress={handleSave} activeOpacity={0.88} style={styles.saveBigWrapper}>
               <LinearGradient

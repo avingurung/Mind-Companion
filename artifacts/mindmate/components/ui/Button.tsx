@@ -12,10 +12,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
+  withTiming,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
-
 import { useTheme } from "@/hooks/useColors";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "outline";
@@ -60,13 +58,12 @@ export function Button({
   }));
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.95, { damping: 14 });
+    scale.value = withTiming(0.95, { duration: 100 });
   };
   const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 14 });
+    scale.value = withTiming(1, { duration: 100 });
   };
   const handlePress = () => {
-    if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onPress();
   };
 

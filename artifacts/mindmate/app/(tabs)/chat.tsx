@@ -21,14 +21,12 @@ import Animated, {
   withSequence,
   withRepeat,
   withDelay,
-  withSpring,
   Easing,
   FadeInUp,
   FadeInLeft,
   FadeInRight,
   FadeInDown,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { useColors } from "@/hooks/useColors";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -132,7 +130,7 @@ function MessageBubble({ message, colors }: { message: Message; colors: ReturnTy
 
   return (
     <Animated.View
-      entering={isUser ? FadeInRight.duration(280).springify() : FadeInLeft.duration(280).springify()}
+      entering={isUser ? FadeInRight.duration(280) : FadeInLeft.duration(280)}
       style={[styles.messageRow, isUser ? styles.userRow : styles.assistantRow]}
     >
       {!isUser && (
@@ -194,14 +192,13 @@ export default function ChatScreen() {
     const content = (text ?? input).trim();
     if (!content || isLoading) return;
 
-    sendBtnScale.value = withSequence(withSpring(0.85, { damping: 8 }), withSpring(1, { damping: 12 }));
+    sendBtnScale.value = withSequence(withTiming(0.85, { duration: 80 }), withTiming(1, { duration: 100 }));
 
     const userMsg: Message = { id: Date.now().toString(), role: "user", content, timestamp: new Date() };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setShowSuggestions(false);
     setIsLoading(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     scrollToBottom();
 
     const delay = 900 + Math.random() * 600;
@@ -209,13 +206,11 @@ export default function ChatScreen() {
       const reply = getAIResponse(content);
       setMessages((prev) => [...prev, { id: (Date.now() + 1).toString(), role: "assistant", content: reply, timestamp: new Date() }]);
       setIsLoading(false);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       scrollToBottom();
     }, delay);
   }, [input, isLoading, scrollToBottom]);
 
   const handleSuggestion = useCallback((s: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     sendMessage(s);
   }, [sendMessage]);
 
@@ -251,7 +246,6 @@ export default function ChatScreen() {
           onPress={() => {
             setMessages([STARTER]);
             setShowSuggestions(true);
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           }}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
@@ -273,7 +267,7 @@ export default function ChatScreen() {
           onContentSizeChange={scrollToBottom}
           ListHeaderComponent={
             showSuggestions && messages.length === 1 ? (
-              <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.welcomeCard}>
+              <Animated.View entering={FadeInDown.delay(200)} style={styles.welcomeCard}>
                 <View style={styles.welcomeCardInner}>
                   <Text style={styles.welcomeCardTitle}>How can I help? 💜</Text>
                   <Text style={styles.welcomeCardSub}>I'm here to listen, support, and guide you through whatever you're feeling.</Text>
@@ -297,7 +291,7 @@ export default function ChatScreen() {
 
         {/* Suggestion chips */}
         {showSuggestions && (
-          <Animated.View entering={FadeInUp.delay(100).springify()} style={styles.suggestionsOuter}>
+          <Animated.View entering={FadeInUp.delay(100)} style={styles.suggestionsOuter}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestionsScroll}>
               {SUGGESTIONS.map((s) => (
                 <TouchableOpacity

@@ -17,14 +17,11 @@ import Animated, {
   withTiming,
   withRepeat,
   withSequence,
-  withSpring,
-  withDelay,
   cancelAnimation,
   Easing,
   FadeInDown,
   FadeInUp,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 
@@ -287,52 +284,59 @@ export default function MeditationScreen() {
   const stepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const liveCountdownRef = useRef(STEPS[0].duration);
+  const pausedRemainingRef = useRef<number | null>(null);
 
   const pulseAnim = useSharedValue(1);
 
-  const clearTimers = () => {
+  const clearStepTimers = () => {
     if (stepTimerRef.current) clearTimeout(stepTimerRef.current);
-    if (sessionRef.current) clearInterval(sessionRef.current);
     if (countdownRef.current) clearInterval(countdownRef.current);
   };
 
-  const goToStep = useCallback((idx: number) => {
+  const clearTimers = () => {
+    clearStepTimers();
+    if (sessionRef.current) clearInterval(sessionRef.current);
+  };
+
+  const goToStep = useCallback((idx: number, startFrom?: number) => {
     if (idx >= STEPS.length) {
       setCompleted(true);
       setIsRunning(false);
       isRunningRef.current = false;
       clearTimers();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       return;
     }
     stepIdxRef.current = idx;
     setStepIdx(idx);
-    setCountdown(STEPS[idx].duration);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const duration = startFrom ?? STEPS[idx].duration;
+    setCountdown(duration);
+    liveCountdownRef.current = duration;
 
     if (countdownRef.current) clearInterval(countdownRef.current);
     countdownRef.current = setInterval(() => {
       setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(countdownRef.current!);
-          return 0;
-        }
-        return prev - 1;
+        const next = prev <= 1 ? 0 : prev - 1;
+        liveCountdownRef.current = next;
+        if (prev <= 1) clearInterval(countdownRef.current!);
+        return next;
       });
     }, 1000);
 
     if (stepTimerRef.current) clearTimeout(stepTimerRef.current);
     stepTimerRef.current = setTimeout(() => {
       if (isRunningRef.current) goToStep(stepIdxRef.current + 1);
-    }, STEPS[idx].duration * 1000);
+    }, duration * 1000);
   }, []);
 
   const handlePlayPause = () => {
     if (isRunning) {
+      pausedRemainingRef.current = liveCountdownRef.current;
       isRunningRef.current = false;
       setIsRunning(false);
-      clearTimers();
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      clearStepTimers();
+      if (sessionRef.current) clearInterval(sessionRef.current);
+      cancelAnimation(pulseAnim);
     } else {
       isRunningRef.current = true;
       setIsRunning(true);
@@ -348,8 +352,9 @@ export default function MeditationScreen() {
         () => setSessionSecs((s) => s + 1),
         1000,
       );
-      goToStep(stepIdxRef.current);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const remaining = pausedRemainingRef.current;
+      pausedRemainingRef.current = null;
+      goToStep(stepIdxRef.current, remaining ?? undefined);
     }
   };
 
@@ -365,16 +370,19 @@ export default function MeditationScreen() {
   }));
   const step = STEPS[stepIdx];
 
+  const isPaused = !isRunning && sessionSecs > 0;
+  const remainingAfterCurrent = STEPS.length - stepIdx - 1;
+
   if (completed) {
     return (
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, backgroundColor: "#0F0A2A" }}>
         <LinearGradient
           colors={["#0F0A2A", "#1A1040", "#0F0A2A"]}
           style={StyleSheet.absoluteFill}
         />
         <View style={[styles.completedContainer, { paddingTop: topPadding }]}>
           <Animated.View
-            entering={FadeInDown.springify()}
+            entering={FadeInDown}
             style={{ alignItems: "center" }}
           >
             <Text style={{ fontSize: 72, marginBottom: 16 }}>✨</Text>
@@ -413,7 +421,7 @@ export default function MeditationScreen() {
   }
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: "#0F0A2A" }}>
       <LinearGradient
         colors={["#0F0A2A", "#1A1040", "#0F0A2A"]}
         style={StyleSheet.absoluteFill}
@@ -441,8 +449,21 @@ export default function MeditationScreen() {
             <Text style={styles.topBarTitle}>Body Scan</Text>
           </View>
           <View style={styles.timerBadge}>
-            <View style={[styles.timerDot, { backgroundColor: isRunning ? "#A78BFA" : "#555" }]} />
-            <Text style={styles.timerText}>{formatTime(sessionSecs)}</Text>
+            <View
+              style={[
+                styles.timerDot,
+                {
+                  backgroundColor: isRunning
+                    ? "#A78BFA"
+                    : isPaused
+                      ? "#F59E0B"
+                      : "#555",
+                },
+              ]}
+            />
+            <Text style={styles.timerText}>
+              {isPaused ? "PAUSED" : formatTime(sessionSecs)}
+            </Text>
           </View>
         </View>
       </LinearGradient>
@@ -455,7 +476,7 @@ export default function MeditationScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <Animated.View entering={FadeInDown.delay(0).springify()}>
+        <Animated.View entering={FadeInDown.delay(0)}>
           <StepProgress current={stepIdx} total={STEPS.length} />
           <Text style={styles.stepCounter}>
             {stepIdx + 1} of {STEPS.length}
@@ -464,7 +485,7 @@ export default function MeditationScreen() {
 
         <View style={styles.mainContent}>
           <Animated.View
-            entering={FadeInDown.delay(80).springify()}
+            entering={FadeInDown.delay(80)}
             style={styles.figureWrapper}
           >
             <LinearGradient
@@ -477,7 +498,7 @@ export default function MeditationScreen() {
 
           <View style={styles.stepInfo}>
             <Animated.View
-              entering={FadeInDown.delay(100).springify()}
+              entering={FadeInDown.delay(100)}
               style={styles.activeStepCard}
             >
               <LinearGradient
@@ -500,7 +521,7 @@ export default function MeditationScreen() {
             </Animated.View>
 
             <Animated.View
-              entering={FadeInDown.delay(160).springify()}
+              entering={FadeInDown.delay(160)}
               style={styles.instructionCard}
             >
               <Text style={styles.instructionText}>{step.instruction}</Text>
@@ -508,31 +529,33 @@ export default function MeditationScreen() {
           </View>
         </View>
 
-        <Animated.View entering={FadeInDown.delay(240).springify()}>
-          <Text style={styles.upcomingTitle}>Coming up</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.upcomingRow}
-          >
-            {STEPS.slice(stepIdx + 1, stepIdx + 4).map((s) => (
-              <View key={s.id} style={styles.upcomingChip}>
-                <Text style={{ fontSize: 14 }}>{s.emoji}</Text>
-                <Text style={styles.upcomingLabel}>{s.label}</Text>
-              </View>
-            ))}
-            {stepIdx < STEPS.length - 1 && (
-              <View style={styles.upcomingChip}>
-                <Text style={styles.upcomingLabel}>
-                  +{STEPS.length - stepIdx - 1} more
-                </Text>
-              </View>
-            )}
-          </ScrollView>
-        </Animated.View>
+        {remainingAfterCurrent > 0 && (
+          <Animated.View entering={FadeInDown.delay(240)}>
+            <Text style={styles.upcomingTitle}>Coming up</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.upcomingRow}
+            >
+              {STEPS.slice(stepIdx + 1, stepIdx + 4).map((s) => (
+                <View key={s.id} style={styles.upcomingChip}>
+                  <Text style={{ fontSize: 14 }}>{s.emoji}</Text>
+                  <Text style={styles.upcomingLabel}>{s.label}</Text>
+                </View>
+              ))}
+              {remainingAfterCurrent > 3 && (
+                <View style={styles.upcomingChip}>
+                  <Text style={styles.upcomingLabel}>
+                    +{remainingAfterCurrent - 3} more
+                  </Text>
+                </View>
+              )}
+            </ScrollView>
+          </Animated.View>
+        )}
 
         <Animated.View
-          entering={FadeInUp.delay(200).springify()}
+          entering={FadeInUp.delay(200)}
           style={styles.controls}
         >
           <TouchableOpacity
@@ -547,7 +570,11 @@ export default function MeditationScreen() {
           <Animated.View style={pulseStyle}>
             <TouchableOpacity onPress={handlePlayPause} activeOpacity={0.88}>
               <LinearGradient
-                colors={["#6C63FF", "#8B5CF6"]}
+                colors={
+                  isPaused
+                    ? ["#F59E0B", "#EF4444"]
+                    : ["#6C63FF", "#8B5CF6"]
+                }
                 style={styles.playBtn}
               >
                 <Feather
@@ -561,7 +588,11 @@ export default function MeditationScreen() {
 
           <TouchableOpacity
             onPress={() => goToStep(stepIdx + 1)}
-            style={styles.controlBtn}
+            style={[
+              styles.controlBtn,
+              { opacity: stepIdx >= STEPS.length - 1 ? 0.3 : 1 },
+            ]}
+            disabled={stepIdx >= STEPS.length - 1}
           >
             <Feather
               name="skip-forward"
@@ -571,14 +602,24 @@ export default function MeditationScreen() {
           </TouchableOpacity>
         </Animated.View>
 
+        {isPaused && (
+          <Animated.View entering={FadeInDown} style={styles.pausedBanner}>
+            <Feather name="pause-circle" size={14} color="#F59E0B" />
+            <Text style={styles.pausedText}>
+              Paused · tap play to continue from where you left off
+            </Text>
+          </Animated.View>
+        )}
+
         <Animated.View
-          entering={FadeInUp.delay(280).springify()}
+          entering={FadeInUp.delay(280)}
           style={styles.tipCard}
         >
           <Feather name="info" size={13} color="rgba(167,139,250,0.7)" />
           <Text style={styles.tipText}>
-            Lie down if possible. Close your eyes and breathe naturally
-            throughout the session.
+            {isPaused
+              ? "Your position is saved. Resume whenever you're ready."
+              : "Lie down if possible. Close your eyes and breathe naturally throughout the session."}
           </Text>
         </Animated.View>
       </ScrollView>
@@ -761,7 +802,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 28,
     marginTop: 28,
-    marginBottom: 20,
+    marginBottom: 12,
   },
   controlBtn: {
     width: 48,
@@ -781,6 +822,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.2)",
+  },
+  pausedBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 16,
+  },
+  pausedText: {
+    color: "#F59E0B",
+    fontSize: 12,
+    fontWeight: "500",
   },
   tipCard: {
     flexDirection: "row",

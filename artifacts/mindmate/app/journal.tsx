@@ -20,9 +20,8 @@ import Animated, {
   FadeInUp,
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
+  withTiming,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 
@@ -84,10 +83,10 @@ function EntryCard({ entry, onPress, index }: { entry: JournalEntry; onPress: ()
   const wordCount = entry.content.split(/\s+/).filter(Boolean).length;
 
   return (
-    <Animated.View entering={FadeInRight.delay(index * 60).springify()} style={style}>
+    <Animated.View entering={FadeInRight.delay(index * 60)} style={style}>
       <TouchableOpacity
-        onPressIn={() => { scale.value = withSpring(0.98, { damping: 12 }); }}
-        onPressOut={() => { scale.value = withSpring(1, { damping: 12 }); }}
+        onPressIn={() => { scale.value = withTiming(0.98, { duration: 100 }); }}
+        onPressOut={() => { scale.value = withTiming(1, { duration: 100 }); }}
         onPress={onPress}
         activeOpacity={1}
         style={[styles.entryCard, { backgroundColor: colors.card, borderColor: mood.color + "30" }]}
@@ -156,7 +155,6 @@ function Editor({
   const [focused, setFocused] = useState(false);
 
   const toggleTag = (t: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setTags((prev) => prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]);
   };
 
@@ -181,7 +179,7 @@ function Editor({
             <Text style={styles.editorHeaderSub}>{wordCount} words</Text>
           </View>
           <TouchableOpacity
-            onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); onSave({ title, content, mood, tags }); }}
+            onPress={() => { onSave({ title, content, mood, tags }); }}
             style={styles.editorSaveBtn}
             activeOpacity={0.8}
           >
@@ -195,7 +193,7 @@ function Editor({
           {MOODS.map((m) => (
             <TouchableOpacity
               key={m.v}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setMood(m.v); }}
+              onPress={() => { setMood(m.v); }}
               style={[
                 styles.moodBtn,
                 mood === m.v
@@ -278,7 +276,7 @@ function Editor({
 
         {/* Save button */}
         <TouchableOpacity
-          onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); onSave({ title, content, mood, tags }); }}
+          onPress={() => { onSave({ title, content, mood, tags }); }}
           activeOpacity={0.88}
           style={styles.saveBigWrapper}
         >
@@ -363,7 +361,7 @@ export default function JournalScreen() {
             <Text style={styles.headerTitle}>My Journal</Text>
           </View>
           <TouchableOpacity
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setEditing({}); }}
+            onPress={() => { setEditing({}); }}
             style={styles.newBtn}
             activeOpacity={0.8}
           >
@@ -372,7 +370,7 @@ export default function JournalScreen() {
         </View>
 
         {/* Stats */}
-        <Animated.View entering={FadeInDown.delay(60).springify()} style={styles.statsRow}>
+        <Animated.View entering={FadeInDown.delay(60)} style={styles.statsRow}>
           <View style={styles.statItem}>
             <Text style={styles.statNum}>{entries.length}</Text>
             <Text style={styles.statLabel}>Entries</Text>
@@ -396,7 +394,7 @@ export default function JournalScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {/* Search */}
-        <Animated.View entering={FadeInDown.delay(0).springify()} style={[styles.searchBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Animated.View entering={FadeInDown.delay(0)} style={[styles.searchBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Feather name="search" size={16} color={colors.mutedForeground} />
           <TextInput
             value={search}
@@ -413,10 +411,10 @@ export default function JournalScreen() {
         </Animated.View>
 
         {/* Mood filter */}
-        <Animated.View entering={FadeInDown.delay(40).springify()}>
+        <Animated.View entering={FadeInDown.delay(40)}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moodFilter}>
             <TouchableOpacity
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setFilterMood(null); }}
+              onPress={() => { setFilterMood(null); }}
               style={[styles.filterChip, filterMood === null ? { backgroundColor: "#6C63FF", borderColor: "#6C63FF" } : { backgroundColor: colors.card, borderColor: colors.border }]}
               activeOpacity={0.8}
             >
@@ -425,7 +423,7 @@ export default function JournalScreen() {
             {MOODS.map((m) => (
               <TouchableOpacity
                 key={m.v}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setFilterMood(filterMood === m.v ? null : m.v); }}
+                onPress={() => { setFilterMood(filterMood === m.v ? null : m.v); }}
                 style={[styles.filterChip, filterMood === m.v ? { backgroundColor: m.color, borderColor: m.color } : { backgroundColor: colors.card, borderColor: colors.border }]}
                 activeOpacity={0.8}
               >
@@ -438,7 +436,7 @@ export default function JournalScreen() {
 
         {/* Empty state */}
         {entries.length === 0 && (
-          <Animated.View entering={FadeInDown.delay(100).springify()}>
+          <Animated.View entering={FadeInDown.delay(100)}>
             <TouchableOpacity onPress={() => setEditing({})} activeOpacity={0.88} style={[styles.ctaCard, { borderColor: "#6C63FF30" }]}>
               <LinearGradient colors={["#6C63FF12", "#A78BFA08"]} style={styles.ctaGrad}>
                 <Text style={styles.ctaEmoji}>✍️</Text>
@@ -464,7 +462,7 @@ export default function JournalScreen() {
 
         {/* Empty search */}
         {entries.length > 0 && filtered.length === 0 && (
-          <Animated.View entering={FadeInDown.springify()} style={styles.emptySearch}>
+          <Animated.View entering={FadeInDown} style={styles.emptySearch}>
             <Text style={{ fontSize: 40 }}>🔍</Text>
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No matching entries</Text>
             <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>Try a different search or mood filter.</Text>
@@ -473,9 +471,9 @@ export default function JournalScreen() {
 
         {/* FAB */}
         {entries.length > 0 && (
-          <Animated.View entering={FadeInUp.delay(200).springify()} style={styles.fabWrapper}>
+          <Animated.View entering={FadeInUp.delay(200)} style={styles.fabWrapper}>
             <TouchableOpacity
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setEditing({}); }}
+              onPress={() => { setEditing({}); }}
               activeOpacity={0.88}
             >
               <LinearGradient colors={["#6C63FF", "#9B8FFF"]} style={styles.fab}>

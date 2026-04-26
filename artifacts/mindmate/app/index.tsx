@@ -11,8 +11,14 @@ export default function Index() {
 
   useEffect(() => {
     (async () => {
-      await AsyncStorage.multiRemove([ONBOARDING_KEY, AUTH_KEY]);
-      setTarget("welcome");
+      const [onboarded, loggedIn] = await AsyncStorage.multiGet([ONBOARDING_KEY, AUTH_KEY]);
+      if (onboarded[1] !== "true") {
+        setTarget("welcome");
+      } else if (loggedIn[1] !== "true") {
+        setTarget("/login");
+      } else {
+        setTarget("/(tabs)");
+      }
     })();
   }, []);
 

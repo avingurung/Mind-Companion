@@ -20,9 +20,8 @@ import Animated, {
   FadeInRight,
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
+  withTiming,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 import { useMoodStore } from "@/context/MoodContext";
@@ -68,7 +67,7 @@ function SectionCard({
   const colors = useColors();
   return (
     <Animated.View
-      entering={FadeInDown.delay(delay).springify()}
+      entering={FadeInDown.delay(delay)}
       style={[
         styles.sectionCard,
         { backgroundColor: colors.card, borderColor: colors.border },
@@ -127,7 +126,6 @@ function SettingToggle({
       <Switch
         value={value}
         onValueChange={(v) => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           onChange(v);
         }}
         trackColor={{ false: "#E8E4FF", true: "#6C63FF" }}
@@ -192,7 +190,7 @@ function PrivacySettingsPage() {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View
-          entering={FadeInDown.delay(0).springify()}
+          entering={FadeInDown.delay(0)}
           style={styles.infoCard}
         >
           <Feather name="shield" size={20} color="#6C63FF" />
@@ -275,7 +273,6 @@ function PrivacySettingsPage() {
                 },
               ]}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 if (item.label === "Delete my account") {
                   Alert.alert(
                     "Delete Account",
@@ -348,9 +345,7 @@ function PrivacySettingsPage() {
                   borderBottomColor: colors.border,
                 },
               ]}
-              onPress={() =>
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-              }
+              onPress={() => {}}
             >
               <LinearGradient
                 colors={["#6C63FF25", "#6C63FF10"]}
@@ -388,7 +383,6 @@ function ExportMyDataPage() {
   const [exported, setExported] = useState(false);
 
   const handleExport = (format: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setExporting(true);
     setTimeout(() => {
       setExporting(false);
@@ -430,7 +424,7 @@ function ExportMyDataPage() {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View
-          entering={FadeInDown.delay(0).springify()}
+          entering={FadeInDown.delay(0)}
           style={styles.infoCard}
         >
           <Feather name="download" size={20} color="#6C63FF" />
@@ -475,7 +469,7 @@ function ExportMyDataPage() {
         ].map((item, i) => (
           <Animated.View
             key={item.format}
-            entering={FadeInDown.delay(160 + i * 60).springify()}
+            entering={FadeInDown.delay(160 + i * 60)}
           >
             <TouchableOpacity
               style={[
@@ -519,7 +513,7 @@ function ExportMyDataPage() {
 
         {exported && (
           <Animated.View
-            entering={FadeInDown.springify()}
+            entering={FadeInDown}
             style={styles.successCard}
           >
             <Feather name="check-circle" size={20} color="#22C55E" />
@@ -555,7 +549,7 @@ function DataSecurityPage() {
         showsVerticalScrollIndicator={false}
       >
         {/* Security score card */}
-        <Animated.View entering={FadeInDown.delay(0).springify()}>
+        <Animated.View entering={FadeInDown.delay(0)}>
           <LinearGradient
             colors={["#1A1040", "#2D1B69"]}
             style={styles.securityScoreCard}
@@ -739,7 +733,7 @@ function HelpFAQPage() {
       >
         {/* Search bar */}
         <Animated.View
-          entering={FadeInDown.delay(0).springify()}
+          entering={FadeInDown.delay(0)}
           style={[
             styles.searchBar,
             { backgroundColor: colors.card, borderColor: colors.border },
@@ -760,7 +754,7 @@ function HelpFAQPage() {
         {FAQS.map((faq, i) => (
           <Animated.View
             key={i}
-            entering={FadeInDown.delay(80 + i * 40).springify()}
+            entering={FadeInDown.delay(80 + i * 40)}
           >
             <TouchableOpacity
               style={[
@@ -771,7 +765,6 @@ function HelpFAQPage() {
                 },
               ]}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 setOpenIdx(openIdx === i ? null : i);
               }}
               activeOpacity={0.85}
@@ -810,15 +803,13 @@ function HelpFAQPage() {
         <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>
           Still need help?
         </Text>
-        <Animated.View entering={FadeInDown.delay(400).springify()}>
+        <Animated.View entering={FadeInDown.delay(400)}>
           <TouchableOpacity
             style={[
               styles.contactCard,
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
-            onPress={() =>
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-            }
+            onPress={() => {}}
           >
             <LinearGradient
               colors={["#6C63FF25", "#6C63FF10"]}
@@ -872,7 +863,6 @@ function RateMindMatePage() {
       Alert.alert("Please select a rating", "Tap a star to rate MindMate.");
       return;
     }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setSubmitted(true);
   };
 
@@ -882,7 +872,7 @@ function RateMindMatePage() {
         <PageHeader title="Rate MindMate" />
         <View style={styles.thankYouContainer}>
           <Animated.View
-            entering={FadeInDown.springify()}
+            entering={FadeInDown}
             style={{ alignItems: "center" }}
           >
             <LinearGradient
@@ -928,7 +918,7 @@ function RateMindMatePage() {
         showsVerticalScrollIndicator={false}
       >
         {/* App card */}
-        <Animated.View entering={FadeInDown.delay(0).springify()}>
+        <Animated.View entering={FadeInDown.delay(0)}>
           <LinearGradient
             colors={["#6C63FF", "#9B8FFF"]}
             style={styles.appCard}
@@ -955,7 +945,7 @@ function RateMindMatePage() {
 
         {/* Star rating */}
         <Animated.View
-          entering={FadeInDown.delay(80).springify()}
+          entering={FadeInDown.delay(80)}
           style={[
             styles.ratingCard,
             { backgroundColor: colors.card, borderColor: colors.border },
@@ -975,15 +965,14 @@ function RateMindMatePage() {
                 <Animated.View key={s} style={style}>
                   <TouchableOpacity
                     onPressIn={() => {
-                      scale.value = withSpring(1.3, { damping: 8 });
+                      scale.value = withTiming(1.2, { duration: 100 });
                       setHovered(s);
                     }}
                     onPressOut={() => {
-                      scale.value = withSpring(1, { damping: 12 });
+                      scale.value = withTiming(1, { duration: 100 });
                     }}
                     onPress={() => {
                       setRating(s);
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     }}
                   >
                     <Feather
@@ -997,7 +986,7 @@ function RateMindMatePage() {
             })}
           </View>
           {rating > 0 && (
-            <Animated.View entering={FadeInDown.springify()}>
+            <Animated.View entering={FadeInDown}>
               <Text
                 style={[styles.ratingLabel, { color: ratingColors[rating] }]}
               >
@@ -1009,7 +998,7 @@ function RateMindMatePage() {
 
         {/* Written review */}
         <Animated.View
-          entering={FadeInDown.delay(160).springify()}
+          entering={FadeInDown.delay(160)}
           style={[
             styles.reviewCard,
             { backgroundColor: colors.card, borderColor: colors.border },
@@ -1036,7 +1025,7 @@ function RateMindMatePage() {
         </Animated.View>
 
         {/* Submit */}
-        <Animated.View entering={FadeInDown.delay(240).springify()}>
+        <Animated.View entering={FadeInDown.delay(240)}>
           <TouchableOpacity
             onPress={handleSubmit}
             activeOpacity={0.88}
@@ -1081,7 +1070,6 @@ function SendFeedbackPage() {
       Alert.alert("Add a message", "Please describe your feedback.");
       return;
     }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setSubmitted(true);
   };
 
@@ -1091,7 +1079,7 @@ function SendFeedbackPage() {
         <PageHeader title="Send Feedback" />
         <View style={styles.thankYouContainer}>
           <Animated.View
-            entering={FadeInDown.springify()}
+            entering={FadeInDown}
             style={{ alignItems: "center" }}
           >
             <LinearGradient
@@ -1137,7 +1125,7 @@ function SendFeedbackPage() {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View
-          entering={FadeInDown.delay(0).springify()}
+          entering={FadeInDown.delay(0)}
           style={styles.infoCard}
         >
           <Feather name="message-circle" size={20} color="#6C63FF" />
@@ -1154,7 +1142,7 @@ function SendFeedbackPage() {
           {CATEGORIES.map((cat, i) => (
             <Animated.View
               key={cat.label}
-              entering={FadeInDown.delay(80 + i * 50).springify()}
+              entering={FadeInDown.delay(80 + i * 50)}
               style={{ width: "48%" }}
             >
               <TouchableOpacity
@@ -1170,7 +1158,6 @@ function SendFeedbackPage() {
                 ]}
                 onPress={() => {
                   setCategory(cat.label);
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 }}
                 activeOpacity={0.85}
               >
@@ -1197,7 +1184,7 @@ function SendFeedbackPage() {
           Your Feedback
         </Text>
         <Animated.View
-          entering={FadeInDown.delay(280).springify()}
+          entering={FadeInDown.delay(280)}
           style={[
             styles.feedbackInputCard,
             { backgroundColor: colors.card, borderColor: colors.border },
@@ -1222,7 +1209,7 @@ function SendFeedbackPage() {
           Email (optional)
         </Text>
         <Animated.View
-          entering={FadeInDown.delay(340).springify()}
+          entering={FadeInDown.delay(340)}
           style={[
             styles.emailInput,
             { backgroundColor: colors.card, borderColor: colors.border },
@@ -1240,7 +1227,7 @@ function SendFeedbackPage() {
           />
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(400).springify()}>
+        <Animated.View entering={FadeInDown.delay(400)}>
           <TouchableOpacity
             onPress={handleSubmit}
             activeOpacity={0.88}

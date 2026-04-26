@@ -16,14 +16,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   withSequence,
   withTiming,
   FadeInDown,
   FadeInUp,
   ZoomIn,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 
@@ -75,10 +73,9 @@ export default function GratitudeScreen() {
 
   const handleSubmit = () => {
     if (!allFilled) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     checkScale.value = withSequence(
-      withSpring(1.3, { damping: 6 }),
-      withSpring(1, { damping: 12 })
+      withTiming(1.2, { duration: 100 }),
+      withTiming(1, { duration: 100 })
     );
     setSubmitted(true);
     setStreak((s) => s + 1);
@@ -89,10 +86,10 @@ export default function GratitudeScreen() {
 
   if (submitted) {
     return (
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, backgroundColor: "#1A1838" }}>
         <LinearGradient colors={["#1A1838", "#201E42"]} style={StyleSheet.absoluteFill} />
         <View style={[styles.completedContainer, { paddingTop: topPadding }]}>
-          <Animated.View entering={ZoomIn.springify()} style={{ alignItems: "center" }}>
+          <Animated.View entering={ZoomIn} style={{ alignItems: "center" }}>
             <Text style={{ fontSize: 80, marginBottom: 8 }}>🌸</Text>
             <Text style={styles.completedTitle}>Beautiful! 💜</Text>
             <Text style={styles.completedSub}>
@@ -151,7 +148,7 @@ export default function GratitudeScreen() {
             <Feather name="arrow-left" size={20} color="#fff" />
           </TouchableOpacity>
 
-          <Animated.View entering={FadeInDown.delay(40).springify()} style={styles.headerCenter}>
+          <Animated.View entering={FadeInDown.delay(40)} style={styles.headerCenter}>
             <Text style={styles.headerEmoji}>🌸</Text>
             <Text style={styles.headerTitle}>Gratitude Practice</Text>
             <Text style={styles.headerDate}>{today}</Text>
@@ -160,7 +157,7 @@ export default function GratitudeScreen() {
           <View style={{ width: 40 }} />
         </View>
 
-        <Animated.View entering={FadeInDown.delay(80).springify()} style={styles.streakRow}>
+        <Animated.View entering={FadeInDown.delay(80)} style={styles.streakRow}>
           <View style={styles.streakPill}>
             <Text style={{ fontSize: 14 }}>🔥</Text>
             <Text style={styles.streakPillText}>{streak} day streak</Text>
@@ -177,21 +174,21 @@ export default function GratitudeScreen() {
         >
 
           {/* Affirmation */}
-          <Animated.View entering={FadeInDown.delay(0).springify()} style={styles.affirmationCard}>
+          <Animated.View entering={FadeInDown.delay(0)} style={styles.affirmationCard}>
             <LinearGradient colors={["#6C63FF18", "#A78BFA08"]} style={styles.affirmationGrad}>
               <Text style={styles.affirmationText}>"{affirmation}"</Text>
             </LinearGradient>
           </Animated.View>
 
           {/* Instruction */}
-          <Animated.View entering={FadeInDown.delay(60).springify()} style={styles.instructionRow}>
+          <Animated.View entering={FadeInDown.delay(60)} style={styles.instructionRow}>
             <Text style={[styles.instructionText, { color: colors.mutedForeground }]}>
               Write 3 things you're grateful for today. They can be big or small — anything counts.
             </Text>
           </Animated.View>
 
           {/* Progress */}
-          <Animated.View entering={FadeInDown.delay(80).springify()} style={styles.progressRow}>
+          <Animated.View entering={FadeInDown.delay(80)} style={styles.progressRow}>
             {[0, 1, 2].map((i) => (
               <View
                 key={i}
@@ -208,7 +205,7 @@ export default function GratitudeScreen() {
 
           {/* Entry fields */}
           {[0, 1, 2].map((i) => (
-            <Animated.View key={i} entering={FadeInDown.delay(120 + i * 80).springify()} style={styles.entryWrapper}>
+            <Animated.View key={i} entering={FadeInDown.delay(120 + i * 80)} style={styles.entryWrapper}>
               <View style={styles.entryHeader}>
                 <View style={[styles.entryNumber, { backgroundColor: entries[i].trim() ? ENTRY_COLORS[i] : colors.border }]}>
                   {entries[i].trim() ? (
@@ -248,7 +245,7 @@ export default function GratitudeScreen() {
           ))}
 
           {/* Inspiration chips */}
-          <Animated.View entering={FadeInDown.delay(400).springify()}>
+          <Animated.View entering={FadeInDown.delay(400)}>
             <Text style={[styles.inspirationTitle, { color: colors.mutedForeground }]}>Need inspiration?</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.inspirationRow}>
               {[
@@ -261,7 +258,6 @@ export default function GratitudeScreen() {
                   onPress={() => {
                     const emptyIdx = entries.findIndex((e) => !e.trim());
                     if (emptyIdx !== -1) handleChange(emptyIdx, chip);
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   }}
                 >
                   <Text style={[styles.inspirationChipText, { color: colors.foreground }]}>{chip}</Text>
@@ -271,7 +267,7 @@ export default function GratitudeScreen() {
           </Animated.View>
 
           {/* Submit */}
-          <Animated.View entering={FadeInUp.delay(480).springify()} style={styles.submitWrapper}>
+          <Animated.View entering={FadeInUp.delay(480)} style={styles.submitWrapper}>
             <TouchableOpacity
               onPress={handleSubmit}
               activeOpacity={allFilled ? 0.88 : 1}
