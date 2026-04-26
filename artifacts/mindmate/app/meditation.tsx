@@ -419,28 +419,33 @@ export default function MeditationScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      {/* Top bar */}
-      <View style={[styles.topBar, { paddingTop: topPadding + 8 }]}>
-        <TouchableOpacity
-          onPress={() => {
-            clearTimers();
-            router.back();
-          }}
-          style={styles.topBarBtn}
-        >
-          <Feather name="arrow-left" size={20} color="#fff" />
-        </TouchableOpacity>
-        <Text style={styles.topBarTitle}>Body Scan</Text>
-        <View style={styles.timerBadge}>
-          <View
-            style={[
-              styles.timerDot,
-              { backgroundColor: isRunning ? "#A78BFA" : "#555" },
-            ]}
-          />
-          <Text style={styles.timerText}>{formatTime(sessionSecs)}</Text>
+      {/* Header */}
+      <LinearGradient
+        colors={["#1A1838", "#201E42"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.header, { paddingTop: topPadding + 12 }]}
+      >
+        <View style={styles.topBar}>
+          <TouchableOpacity
+            onPress={() => {
+              clearTimers();
+              router.back();
+            }}
+            style={styles.topBarBtn}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          >
+            <Feather name="arrow-left" size={20} color="#fff" />
+          </TouchableOpacity>
+          <View style={{ flex: 1, alignItems: "center" }}>
+            <Text style={styles.topBarTitle}>Body Scan</Text>
+          </View>
+          <View style={styles.timerBadge}>
+            <View style={[styles.timerDot, { backgroundColor: isRunning ? "#A78BFA" : "#555" }]} />
+            <Text style={styles.timerText}>{formatTime(sessionSecs)}</Text>
+          </View>
         </View>
-      </View>
+      </LinearGradient>
 
       <ScrollView
         style={{ flex: 1 }}
@@ -582,13 +587,8 @@ export default function MeditationScreen() {
 }
 
 const styles = StyleSheet.create({
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-  },
+  header: { paddingHorizontal: 20, paddingBottom: 14, overflow: "hidden" },
+  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   topBarBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   topBarTitle: {
     color: "rgba(255,255,255,0.9)",
