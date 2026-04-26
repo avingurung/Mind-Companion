@@ -142,14 +142,25 @@ export default function GratitudeScreen() {
         <View style={styles.headerDecor1} />
         <View style={styles.headerDecor2} />
 
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={20} color="#fff" />
-        </TouchableOpacity>
+        <View style={styles.headerRow}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          >
+            <Feather name="arrow-left" size={20} color="#fff" />
+          </TouchableOpacity>
 
-        <Animated.View entering={FadeInDown.delay(40).springify()} style={styles.headerContent}>
-          <Text style={styles.headerEmoji}>🌸</Text>
-          <Text style={styles.headerTitle}>Gratitude Practice</Text>
-          <Text style={styles.headerDate}>{today}</Text>
+          <Animated.View entering={FadeInDown.delay(40).springify()} style={styles.headerCenter}>
+            <Text style={styles.headerEmoji}>🌸</Text>
+            <Text style={styles.headerTitle}>Gratitude Practice</Text>
+            <Text style={styles.headerDate}>{today}</Text>
+          </Animated.View>
+
+          <View style={{ width: 40 }} />
+        </View>
+
+        <Animated.View entering={FadeInDown.delay(80).springify()} style={styles.streakRow}>
           <View style={styles.streakPill}>
             <Text style={{ fontSize: 14 }}>🔥</Text>
             <Text style={styles.streakPillText}>{streak} day streak</Text>
@@ -287,14 +298,16 @@ export default function GratitudeScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: 20, paddingBottom: 24, overflow: "hidden" },
+  header: { paddingHorizontal: 20, paddingBottom: 20, overflow: "hidden" },
   headerDecor1: { position: "absolute", width: 180, height: 180, borderRadius: 90, backgroundColor: "rgba(255,255,255,0.06)", top: -50, right: -30 },
   headerDecor2: { position: "absolute", width: 100, height: 100, borderRadius: 50, backgroundColor: "rgba(255,255,255,0.04)", bottom: -20, left: 40 },
-  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)", marginBottom: 16 },
-  headerContent: { alignItems: "center", gap: 6 },
-  headerEmoji: { fontSize: 44 },
-  headerTitle: { color: "#fff", fontSize: 24, fontWeight: "800", letterSpacing: -0.5 },
-  headerDate: { color: "rgba(255,255,255,0.65)", fontSize: 13 },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
+  headerCenter: { flex: 1, alignItems: "center", gap: 4 },
+  headerEmoji: { fontSize: 36 },
+  headerTitle: { color: "#fff", fontSize: 20, fontWeight: "800", letterSpacing: -0.5 },
+  headerDate: { color: "rgba(255,255,255,0.65)", fontSize: 12 },
+  streakRow: { alignItems: "center" },
   streakPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,255,255,0.18)", paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   streakPillText: { color: "#fff", fontSize: 13, fontWeight: "700" },
   body: { paddingHorizontal: 20, paddingTop: 20 },
