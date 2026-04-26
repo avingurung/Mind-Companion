@@ -340,7 +340,7 @@ export default function BreathingScreen() {
           style={styles.topBarBack}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
-          <Feather name="chevron-left" size={24} color="#fff" />
+          <Feather name="arrow-left" size={20} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.topBarTitle}>Breathing Exercise</Text>
         <View style={styles.timerBadge}>
@@ -586,7 +586,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  topBarBack: { padding: 4, alignItems: "center", justifyContent: "center" },
+  topBarBack: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   topBarTitle: {
     color: "rgba(255,255,255,0.9)",
     fontSize: 16,

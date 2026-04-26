@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
   headerDecor: { position: "absolute", width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(108,99,255,0.12)", top: -60, right: -40 },
   star: { position: "absolute", color: "#fff" },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20 },
-  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
+  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   headerEmoji: { fontSize: 36, textAlign: "center" },
   headerTitle: { color: "#fff", fontSize: 22, fontWeight: "800", letterSpacing: -0.5, textAlign: "center" },
   headerSub: { color: "rgba(255,255,255,0.55)", fontSize: 12, textAlign: "center" },

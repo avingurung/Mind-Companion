@@ -242,11 +242,11 @@ export default function RelaxationScreen() {
 
       <View style={[styles.topBar, { paddingTop: topPadding + 8 }]}>
         <TouchableOpacity onPress={handleStop} style={styles.topBarBtn}>
-          <Feather name="chevron-left" size={24} color="#fff" />
+          <Feather name="arrow-left" size={20} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.topBarTitle}>Progressive Relaxation</Text>
         <View style={styles.timerBadge}>
-          <View style={[styles.timerDot, { backgroundColor: phase !== "idle" ? "#A8FF78" : "#888" }]} />
+          <View style={[styles.timerDot, { backgroundColor: phase !== "idle" ? "#A78BFA" : "#555" }]} />
           <Text style={styles.timerText}>{formatTime(sessionSecs)}</Text>
         </View>
       </View>
@@ -356,7 +356,7 @@ export default function RelaxationScreen() {
 const styles = StyleSheet.create({
   ambientGlow: { position: "absolute", width: SCREEN_WIDTH * 1.2, height: SCREEN_WIDTH * 1.2, borderRadius: SCREEN_WIDTH * 0.6, top: SCREEN_WIDTH * 0.1, alignSelf: "center", opacity: 0.4 },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 12 },
-  topBarBtn: { padding: 4, alignItems: "center", justifyContent: "center" },
+  topBarBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   topBarTitle: { color: "rgba(255,255,255,0.9)", fontSize: 15, fontWeight: "700" },
   timerBadge: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
   timerDot: { width: 6, height: 6, borderRadius: 3 },

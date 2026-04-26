@@ -428,14 +428,14 @@ export default function MeditationScreen() {
           }}
           style={styles.topBarBtn}
         >
-          <Feather name="chevron-left" size={24} color="#fff" />
+          <Feather name="arrow-left" size={20} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.topBarTitle}>Body Scan</Text>
         <View style={styles.timerBadge}>
           <View
             style={[
               styles.timerDot,
-              { backgroundColor: isRunning ? "#A8FF78" : "#888" },
+              { backgroundColor: isRunning ? "#A78BFA" : "#555" },
             ]}
           />
           <Text style={styles.timerText}>{formatTime(sessionSecs)}</Text>
@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 12,
   },
-  topBarBtn: { padding: 4, alignItems: "center", justifyContent: "center" },
+  topBarBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   topBarTitle: {
     color: "rgba(255,255,255,0.9)",
     fontSize: 16,
