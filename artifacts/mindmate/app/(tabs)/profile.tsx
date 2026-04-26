@@ -151,7 +151,7 @@ export default function ProfileScreen() {
       >
         {/* Hero header */}
         <LinearGradient
-          colors={["#3B35B0", "#6C63FF", "#9B8FFF"]}
+          colors={["#1A1838", "#201E42"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.hero, { paddingTop: topPadding + 24 }]}
@@ -182,7 +182,7 @@ export default function ProfileScreen() {
               }}
               activeOpacity={0.85}
             >
-              <Feather name="edit-2" size={12} color="#6C63FF" />
+              <Feather name="edit-2" size={12} color="#A78BFA" />
               <Text style={styles.editPillText}>Edit Profile</Text>
             </TouchableOpacity>
           </Animated.View>
@@ -289,14 +289,8 @@ export default function ProfileScreen() {
             <ToggleRow icon="clock" iconColor="#7C3AED" label="Daily Reminders" subtitle="Remind me to check in each day" value={reminders} onChange={setReminders} colors={colors} noBorder />
           </Animated.View>
 
-          {/* Appearance */}
-          <Animated.View entering={FadeInDown.delay(240).springify()} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Appearance</Text>
-            <ToggleRow icon="moon" iconColor="#8B5CF6" label="Dark Mode" subtitle="Easier on the eyes at night" value={darkMode} onChange={setDarkMode} colors={colors} noBorder />
-          </Animated.View>
-
           {/* Privacy */}
-          <Animated.View entering={FadeInDown.delay(280).springify()} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Animated.View entering={FadeInDown.delay(240).springify()} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Privacy & Data</Text>
             <ChevronRow icon="lock" iconColor="#6C63FF" label="Privacy Settings" subtitle="Control who sees your data" colors={colors} onPress={() => router.push("/settings-pages?page=privacy")} />
             <ChevronRow icon="download" iconColor="#7C3AED" label="Export My Data" subtitle="Download all your entries" colors={colors} onPress={() => router.push("/settings-pages?page=export")} />
@@ -304,7 +298,7 @@ export default function ProfileScreen() {
           </Animated.View>
 
           {/* Support */}
-          <Animated.View entering={FadeInDown.delay(320).springify()} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Animated.View entering={FadeInDown.delay(280).springify()} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Support</Text>
             <ChevronRow icon="help-circle" iconColor="#6C63FF" label="Help & FAQ" colors={colors} onPress={() => router.push("/settings-pages?page=help")} />
             <ChevronRow icon="star" iconColor="#F59E0B" label="Rate MindMate" badgeText="♥ 4.8" badgeColor="#F59E0B" colors={colors} onPress={() => router.push("/settings-pages?page=rate")} />
@@ -312,7 +306,7 @@ export default function ProfileScreen() {
           </Animated.View>
 
           {/* App info */}
-          <Animated.View entering={FadeInUp.delay(360).springify()} style={styles.appInfo}>
+          <Animated.View entering={FadeInUp.delay(320).springify()} style={styles.appInfo}>
             <LinearGradient colors={["#6C63FF18", "#A78BFA08"]} style={styles.appInfoInner}>
               <Text style={styles.appInfoEmoji}>💜</Text>
               <Text style={[styles.appInfoName, { color: colors.foreground }]}>MindMate</Text>
@@ -329,7 +323,7 @@ export default function ProfileScreen() {
           </Animated.View>
 
           {/* Logout */}
-          <Animated.View entering={FadeInUp.delay(400).springify()}>
+          <Animated.View entering={FadeInUp.delay(360).springify()}>
             <TouchableOpacity
               onPress={handleLogout}
               activeOpacity={0.85}
@@ -396,7 +390,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
     borderRadius: 46,
-    backgroundColor: "#fff",
+    backgroundColor: "rgba(255,255,255,0.15)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -408,9 +402,9 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: "#A8FF78",
+    backgroundColor: "#A78BFA",
     borderWidth: 2.5,
-    borderColor: "#6C63FF",
+    borderColor: "#1A1838",
   },
   heroName: {
     color: "#fff",
@@ -433,13 +427,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#fff",
+    backgroundColor: "rgba(108,99,255,0.2)",
     paddingHorizontal: 18,
     paddingVertical: 9,
     borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "rgba(167,139,250,0.3)",
   },
   editPillText: {
-    color: "#6C63FF",
+    color: "#C4B5FD",
     fontSize: 13,
     fontWeight: "700",
   },

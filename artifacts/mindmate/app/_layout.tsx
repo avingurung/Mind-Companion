@@ -14,103 +14,31 @@ const queryClient = new QueryClient();
 
 function RootLayoutNav() {
   return (
-    <Stack screenOptions={{ contentStyle: { backgroundColor: "#0F0E1A" } }}>
-      {/* Entry point — checks onboarding status and redirects */}
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-
-      {/* Auth */}
-      <Stack.Screen
-        name="login"
-        options={{ headerShown: false, animation: "fade" }}
-      />
-
-      {/* Onboarding */}
-      <Stack.Screen
-        name="welcome"
-        options={{ headerShown: false, animation: "fade" }}
-      />
-
-      {/* Main app */}
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-
-      {/* Edit profile */}
-      <Stack.Screen
-        name="edit-profile"
-        options={{ headerShown: false, animation: "slide_from_right" }}
-      />
-
-      {/* Settings sub-pages */}
-      <Stack.Screen
-        name="settings-pages"
-        options={{ headerShown: false, animation: "slide_from_right" }}
-      />
-
-      {/* Settings */}
-      <Stack.Screen
-        name="settings"
-        options={{ headerShown: false, animation: "slide_from_right" }}
-      />
-
-      {/* Notifications */}
-      <Stack.Screen
-        name="notifications"
-        options={{ headerShown: false, animation: "slide_from_right" }}
-      />
-
-      {/* Sleep tracker */}
-      <Stack.Screen
-        name="sleep"
-        options={{ headerShown: false, animation: "slide_from_right" }}
-      />
-
-      {/* Journal */}
-      <Stack.Screen
-        name="journal"
-        options={{ headerShown: false, animation: "slide_from_right" }}
-      />
-
-      {/* Modals */}
-      <Stack.Screen
-        name="checkin"
-        options={{
-          headerShown: false,
-          presentation: "modal",
-          animation: "slide_from_bottom",
-        }}
-      />
-      <Stack.Screen
-        name="breathing"
-        options={{
-          headerShown: false,
-          presentation: "modal",
-          animation: "slide_from_bottom",
-        }}
-      />
-
-      <Stack.Screen
-        name="meditation"
-        options={{
-          headerShown: false,
-          presentation: "modal",
-          animation: "slide_from_bottom",
-        }}
-      />
-      <Stack.Screen
-        name="gratitude"
-        options={{
-          headerShown: false,
-          presentation: "modal",
-          animation: "slide_from_bottom",
-        }}
-      />
-      <Stack.Screen
-        name="relaxation"
-        options={{
-          headerShown: false,
-          presentation: "modal",
-          animation: "slide_from_bottom",
-        }}
-      />
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: "#171525" },
+        statusBarStyle: "light",
+        statusBarTranslucent: false,
+        statusBarColor: "#171525",
+        statusBarBackgroundColor: "#171525",
+      }}
+    >
+      <Stack.Screen name="index" />
+      <Stack.Screen name="login"        options={{ animation: "fade" }} />
+      <Stack.Screen name="welcome"      options={{ animation: "fade" }} />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="edit-profile" options={{ animation: "slide_from_right" }} />
+      <Stack.Screen name="settings-pages" options={{ animation: "slide_from_right" }} />
+      <Stack.Screen name="settings"     options={{ animation: "slide_from_right" }} />
+      <Stack.Screen name="notifications" options={{ animation: "slide_from_right" }} />
+      <Stack.Screen name="sleep"        options={{ animation: "slide_from_right" }} />
+      <Stack.Screen name="journal"      options={{ animation: "slide_from_right" }} />
+      <Stack.Screen name="checkin"   options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+      <Stack.Screen name="breathing" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+      <Stack.Screen name="meditation" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+      <Stack.Screen name="gratitude" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+      <Stack.Screen name="relaxation" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
     </Stack>
   );
 }
@@ -122,12 +50,12 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="light" backgroundColor="#0F0E1A" translucent={false} />
+    <SafeAreaProvider style={{ backgroundColor: "#171525" }}>
+      <StatusBar style="light" backgroundColor="#171525" translucent={false} />
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <MoodProvider>
-            <GestureHandlerRootView>
+            <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#171525" }}>
               <RootLayoutNav />
             </GestureHandlerRootView>
           </MoodProvider>

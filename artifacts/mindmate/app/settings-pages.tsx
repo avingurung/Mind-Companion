@@ -328,11 +328,11 @@ function RatePage({ colors }: { colors: ReturnType<typeof useColors> }) {
 
   return (
     <>
-      <View style={[styles.card, { backgroundColor: "#FFF8E1", borderColor: "#F59E0B25" }]}>
+      <View style={[styles.card, { backgroundColor: "rgba(251,191,36,0.09)", borderColor: "#F59E0B25" }]}>
         <View style={styles.rateHero}>
           <Text style={styles.rateHeroEmoji}>⭐</Text>
-          <Text style={[styles.rateHeroTitle, { color: "#92400E" }]}>Love MindMate?</Text>
-          <Text style={[styles.rateHeroSub, { color: "#B45309" }]}>
+          <Text style={[styles.rateHeroTitle, { color: "rgba(251,191,36,0.9)" }]}>Love MindMate?</Text>
+          <Text style={[styles.rateHeroSub, { color: "rgba(251,191,36,0.65)" }]}>
             Your rating helps others find their calm. It takes just 5 seconds!
           </Text>
         </View>
@@ -374,11 +374,11 @@ function RatePage({ colors }: { colors: ReturnType<typeof useColors> }) {
           </TouchableOpacity>
         </View>
       ) : (
-        <View style={[styles.card, { backgroundColor: "#F0FDF4", borderColor: "#22C55E25" }]}>
+        <View style={[styles.card, { backgroundColor: "rgba(16,185,129,0.09)", borderColor: "#22C55E25" }]}>
           <View style={{ alignItems: "center", paddingVertical: 12 }}>
             <Text style={{ fontSize: 48, marginBottom: 12 }}>🎉</Text>
-            <Text style={[styles.cardTitle, { color: "#166534", textAlign: "center" }]}>Thank you!</Text>
-            <Text style={[styles.bodyText, { color: "#15803D", textAlign: "center" }]}>
+            <Text style={[styles.cardTitle, { color: "rgba(16,185,129,0.95)", textAlign: "center" }]}>Thank you!</Text>
+            <Text style={[styles.bodyText, { color: "rgba(16,185,129,0.7)", textAlign: "center" }]}>
               Your {rating}-star rating means the world to us. We'll keep making MindMate better for you.
             </Text>
           </View>

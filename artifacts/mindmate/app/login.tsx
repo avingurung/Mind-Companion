@@ -54,7 +54,7 @@ export default function LoginScreen() {
   return (
     <View style={{ flex: 1 }}>
       <LinearGradient
-        colors={["#0D0825", "#1A1040", "#2D1B69", "#6C63FF"]}
+        colors={["#0F0E1A", "#171525", "#1A1838", "#201E42"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFillObject}
@@ -151,7 +151,7 @@ export default function LoginScreen() {
                 style={styles.loginBtnWrap}
               >
                 <LinearGradient
-                  colors={["#6C63FF", "#9B5CF6"]}
+                  colors={["#6C63FF", "#8B5CF6"]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.loginBtn}

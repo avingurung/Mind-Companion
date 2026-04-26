@@ -138,13 +138,14 @@ function StatCard({ icon, label, value, sub, color, delay }: {
 }
 
 function EntryRow({ entry, index }: { entry: MoodEntry; index: number }) {
+  const colors    = useColors();
   const moodData  = getMoodData(entry.mood);
   const date      = new Date(entry.date);
   const dateLabel = date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   const timeLabel = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
   return (
-    <Animated.View entering={FadeInRight.delay(index * 60).springify()} style={[styles.entryRow, { borderColor: moodData.color + "25" }]}>
+    <Animated.View entering={FadeInRight.delay(index * 60).springify()} style={[styles.entryRow, { borderColor: moodData.color + "25", backgroundColor: colors.card }]}>
       <View style={[styles.entryAccent, { backgroundColor: moodData.color }]} />
       <LinearGradient colors={[moodData.color + "18", moodData.color + "08"]} style={styles.entryEmojiBg}>
         <Text style={styles.entryEmoji}>{moodData.emoji}</Text>
@@ -201,12 +202,11 @@ export default function MoodScreen() {
       >
         {/* Header */}
         <LinearGradient
-          colors={["#4C46C8", "#6C63FF", "#9B8FFF"]}
+          colors={["#1A1838", "#201E42"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.header, { paddingTop: topPadding + 10 }]}
+          style={[styles.header, { paddingTop: topPadding + 24 }]}
         >
-          {/* Decorative circles */}
           <View style={styles.headerDecor1} />
           <View style={styles.headerDecor2} />
 
@@ -225,23 +225,10 @@ export default function MoodScreen() {
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push("/checkin"); }}
               activeOpacity={0.85}
             >
-              <Feather name="plus" size={16} color="#6C63FF" />
+              <Feather name="plus" size={16} color="#9B93FF" />
               <Text style={styles.checkInBtnText}>Check In</Text>
             </TouchableOpacity>
           </View>
-
-          {streak > 0 && (
-            <View style={styles.streakBanner}>
-              <Text style={styles.streakFire}>🔥</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.streakText}>{streak} day streak!</Text>
-                <Text style={styles.streakSub}>Keep the momentum going</Text>
-              </View>
-              <View style={styles.streakBadge}>
-                <Text style={styles.streakBadgeText}>{streak}d</Text>
-              </View>
-            </View>
-          )}
         </LinearGradient>
 
         <View style={styles.body}>
@@ -311,9 +298,9 @@ export default function MoodScreen() {
           {/* Insight card */}
           {stats.weekCheckIns >= 3 && (
             <Animated.View entering={FadeInDown.delay(320).springify()}>
-              <LinearGradient colors={["#FFF8E8", "#FFF3D4"]} style={[styles.insightCard, { borderColor: "#FFE0A0" }]}>
+              <LinearGradient colors={["rgba(251,191,36,0.1)", "rgba(251,191,36,0.05)"]} style={[styles.insightCard, { borderColor: "rgba(251,191,36,0.2)" }]}>
                 <View style={styles.insightHeader}>
-                  <Feather name="trending-up" size={14} color="#B8860B" />
+                  <Feather name="trending-up" size={14} color="#F59E0B" />
                   <Text style={styles.insightLabel}>Weekly Insight</Text>
                 </View>
                 <Text style={styles.insightText}>
@@ -365,22 +352,16 @@ export default function MoodScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: 20, paddingBottom: 24, overflow: "hidden" },
-  headerDecor1: { position: "absolute", width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(255,255,255,0.06)", top: -60, right: -40 },
-  headerDecor2: { position: "absolute", width: 120, height: 120, borderRadius: 60, backgroundColor: "rgba(255,255,255,0.05)", bottom: -30, left: 60 },
-  headerTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 },
-  headerEyebrow: { fontSize: 11, color: "rgba(255,255,255,0.6)", fontWeight: "700", letterSpacing: 1.5, marginBottom: 4 },
-  headerTitle: { color: "#fff", fontSize: 26, fontWeight: "800", marginBottom: 3, letterSpacing: -0.5 },
-  headerSubtitle: { color: "rgba(255,255,255,0.75)", fontSize: 13 },
-  checkInBtn: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#fff", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 22 },
-  checkInBtnText: { color: "#6C63FF", fontWeight: "800", fontSize: 13 },
-  streakBanner: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
-  streakFire: { fontSize: 20 },
-  streakText: { color: "#fff", fontSize: 14, fontWeight: "700" },
-  streakSub: { color: "rgba(255,255,255,0.7)", fontSize: 11, marginTop: 1 },
-  streakBadge: { backgroundColor: "rgba(255,255,255,0.25)", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
-  streakBadgeText: { color: "#fff", fontSize: 12, fontWeight: "800" },
-  body: { paddingHorizontal: 20, paddingTop: 20 },
+  header: { paddingHorizontal: 20, paddingBottom: 24, overflow: "hidden", borderBottomWidth: 1, borderBottomColor: "rgba(108,99,255,0.15)" },
+  headerDecor1: { position: "absolute", width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(108,99,255,0.06)", top: -60, right: -40 },
+  headerDecor2: { position: "absolute", width: 120, height: 120, borderRadius: 60, backgroundColor: "rgba(108,99,255,0.04)", bottom: -30, left: 60 },
+  headerTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 0 },
+  headerEyebrow: { fontSize: 11, color: "rgba(255,255,255,0.35)", fontWeight: "700", letterSpacing: 1.5, marginBottom: 4 },
+  headerTitle: { color: "rgba(255,255,255,0.92)", fontSize: 26, fontWeight: "800", marginBottom: 3, letterSpacing: -0.5 },
+  headerSubtitle: { color: "rgba(255,255,255,0.45)", fontSize: 13 },
+  checkInBtn: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(108,99,255,0.18)", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 22, borderWidth: 1, borderColor: "rgba(108,99,255,0.3)" },
+  checkInBtnText: { color: "#9B93FF", fontWeight: "800", fontSize: 13 },
+  body: { paddingHorizontal: 20, paddingTop: 24 },
   statsRow: { flexDirection: "row", gap: 10, marginBottom: 16 },
   statCard: { flex: 1, borderRadius: 20, borderWidth: 1, overflow: "hidden" },
   statCardGradient: { padding: 14, alignItems: "center", gap: 4 },
@@ -418,12 +399,12 @@ const styles = StyleSheet.create({
   streakRing: { width: 10, height: 10, borderRadius: 5 },
   insightCard: { borderRadius: 20, padding: 18, borderWidth: 1, marginBottom: 16 },
   insightHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 },
-  insightLabel: { fontSize: 12, fontWeight: "700", color: "#B8860B", textTransform: "uppercase", letterSpacing: 0.5 },
-  insightText: { fontSize: 14, color: "#7A6000", lineHeight: 22, fontWeight: "500" },
-  entriesHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14, marginTop: 4 },
+  insightLabel: { fontSize: 12, fontWeight: "700", color: "#F59E0B", textTransform: "uppercase", letterSpacing: 0.5 },
+  insightText: { fontSize: 14, color: "rgba(251,191,36,0.75)", lineHeight: 22, fontWeight: "500" },
+  entriesHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14, marginTop: 16 },
   entriesCountBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   entriesCountText: { fontSize: 12, fontWeight: "700", color: "#6C63FF" },
-  entryRow: { flexDirection: "row", alignItems: "stretch", backgroundColor: "#fff", borderRadius: 20, borderWidth: 1, marginBottom: 10, overflow: "hidden" },
+  entryRow: { flexDirection: "row", alignItems: "stretch", borderRadius: 20, borderWidth: 1, marginBottom: 10, overflow: "hidden" },
   entryAccent: { width: 4, alignSelf: "stretch" },
   entryEmojiBg: { width: 56, alignItems: "center", justifyContent: "center" },
   entryEmoji: { fontSize: 24 },

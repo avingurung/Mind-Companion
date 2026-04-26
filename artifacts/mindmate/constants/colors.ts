@@ -79,10 +79,10 @@ const colors = {
     accent: "#A78BFA",
 
     // ── Surfaces ─────────────────────────────────────────────────────────────
-    background: "#0F0E1A",
-    surface: "#1C1B30",
-    surfaceElevated: "#252440",
-    card: "#1C1B30",
+    background: "#171525",
+    surface: "#201E33",
+    surfaceElevated: "#2A2845",
+    card: "#201E33",
 
     // ── Text ─────────────────────────────────────────────────────────────────
     text: "#F0EEFF",

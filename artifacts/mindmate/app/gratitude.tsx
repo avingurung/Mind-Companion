@@ -90,7 +90,7 @@ export default function GratitudeScreen() {
   if (submitted) {
     return (
       <View style={{ flex: 1 }}>
-        <LinearGradient colors={["#2D1B69", "#6C63FF", "#9B8FFF"]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={["#1A1838", "#201E42"]} style={StyleSheet.absoluteFill} />
         <View style={[styles.completedContainer, { paddingTop: topPadding }]}>
           <Animated.View entering={ZoomIn.springify()} style={{ alignItems: "center" }}>
             <Text style={{ fontSize: 80, marginBottom: 8 }}>🌸</Text>
@@ -134,7 +134,7 @@ export default function GratitudeScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {/* Header */}
       <LinearGradient
-        colors={["#2D1B69", "#6C63FF", "#9B8FFF"]}
+        colors={["#1A1838", "#201E42"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: topPadding + 12 }]}

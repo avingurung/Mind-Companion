@@ -39,7 +39,7 @@ const SLIDES = [
     title: "Welcome to\nMindMate",
     subtitle:
       "Your personal AI companion for mental wellness. Check in daily, track your mood, and feel better — one step at a time.",
-    gradient: ["#3B35B0", "#6C63FF", "#9B8FFF"] as [string, string, string],
+    gradient: ["#0F0E1A", "#1A1838", "#201E42"] as [string, string, string],
     accentColor: "#A78BFA",
     features: ["Daily mood check-ins", "AI-powered support", "Breathing exercises"],
   },
@@ -49,7 +49,7 @@ const SLIDES = [
     title: "Track Your\nMood Journey",
     subtitle:
       "See patterns in how you feel over time. Understanding your emotions is the first step to improving them.",
-    gradient: ["#1A0D4A", "#3B2080", "#6C63FF"] as [string, string, string],
+    gradient: ["#0F0E1A", "#171525", "#1E1B38"] as [string, string, string],
     accentColor: "#8B5CF6",
     features: ["7-day mood charts", "Streak tracking", "Personal insights"],
   },
@@ -59,7 +59,7 @@ const SLIDES = [
     title: "Breathe &\nFind Calm",
     subtitle:
       "Guided breathing exercises proven to reduce anxiety and stress. Your calm is just a few breaths away.",
-    gradient: ["#0D1B4A", "#1E3A8A", "#3B82F6"] as [string, string, string],
+    gradient: ["#0D0E1A", "#111827", "#152240"] as [string, string, string],
     accentColor: "#60A5FA",
     features: ["4-7-8 breathing", "Box breathing", "Deep calm sessions"],
   },
@@ -69,7 +69,7 @@ const SLIDES = [
     title: "You're Not\nAlone",
     subtitle:
       "MindMate AI listens without judgment, 24/7. Share how you feel and get personalized support whenever you need it.",
-    gradient: ["#2D1B69", "#6C63FF", "#A78BFA"] as [string, string, string],
+    gradient: ["#0F0E1A", "#171525", "#1E1B38"] as [string, string, string],
     accentColor: "#C4B5FD",
     features: ["AI chat support", "No judgment, ever", "Available 24/7"],
   },
@@ -368,20 +368,20 @@ export default function WelcomeScreen() {
           style={styles.nextBtnWrapper}
         >
           <LinearGradient
-            colors={["rgba(255,255,255,0.28)", "rgba(255,255,255,0.14)"]}
+            colors={["#6C63FF", "#8B5CF6"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
             style={styles.nextBtn}
           >
-            <View style={styles.nextBtnInner}>
-              <Text style={styles.nextBtnText}>
-                {isLast ? "Get Started" : "Continue"}
-              </Text>
-              <View style={styles.nextBtnIcon}>
-                <Feather
-                  name={isLast ? "check" : "arrow-right"}
-                  size={18}
-                  color="#fff"
-                />
-              </View>
+            <Text style={styles.nextBtnText}>
+              {isLast ? "Get Started" : "Continue"}
+            </Text>
+            <View style={styles.nextBtnIcon}>
+              <Feather
+                name={isLast ? "check" : "arrow-right"}
+                size={18}
+                color="#fff"
+              />
             </View>
           </LinearGradient>
         </TouchableOpacity>
@@ -547,34 +547,34 @@ const styles = StyleSheet.create({
   },
   nextBtnWrapper: {
     width: SCREEN_WIDTH - 48,
-    borderRadius: 28,
+    borderRadius: 16,
     overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.28)",
+    shadowColor: "#6C63FF",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 10,
   },
   nextBtn: {
-    padding: 4,
-    borderRadius: 28,
-  },
-  nextBtnInner: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 16,
     paddingHorizontal: 24,
-    gap: 12,
+    gap: 10,
+    borderRadius: 16,
   },
   nextBtnText: {
     color: "#fff",
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: "800",
     letterSpacing: -0.3,
   },
   nextBtnIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.22)",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.2)",
     alignItems: "center",
     justifyContent: "center",
   },

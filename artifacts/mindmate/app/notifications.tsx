@@ -367,7 +367,7 @@ export default function NotificationsScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {/* Header */}
       <LinearGradient
-        colors={["#3B35B0", "#6C63FF", "#9B8FFF"]}
+        colors={["#1A1838", "#201E42"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: topPadding + 12 }]}

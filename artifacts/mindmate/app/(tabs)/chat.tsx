@@ -220,13 +220,13 @@ export default function ChatScreen() {
   }, [sendMessage]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#0D0825" }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       {/* Header */}
       <LinearGradient
-        colors={["#1A1040", "#2D1B69", "#6C63FF"]}
+        colors={["#1A1838", "#201E42"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.header, { paddingTop: topPadding + 10 }]}
+        style={[styles.header, { paddingTop: topPadding + 18 }]}
       >
         <View style={styles.headerDecor} />
 
@@ -396,9 +396,9 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: "#4ade80",
+    backgroundColor: "#A78BFA",
     borderWidth: 2,
-    borderColor: "#6C63FF",
+    borderColor: "#1A1838",
   },
   headerTitle: {
     color: "#fff",
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: "#4ade80",
+    backgroundColor: "#A78BFA",
   },
   onlineLabel: {
     color: "rgba(255,255,255,0.8)",

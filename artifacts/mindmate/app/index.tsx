@@ -11,18 +11,13 @@ export default function Index() {
 
   useEffect(() => {
     (async () => {
-      const onboarded = await AsyncStorage.getItem(ONBOARDING_KEY);
-      if (!onboarded) {
-        setTarget("welcome");
-        return;
-      }
-      const loggedIn = await AsyncStorage.getItem(AUTH_KEY);
-      setTarget(loggedIn ? "/(tabs)" : "/login");
+      await AsyncStorage.multiRemove([ONBOARDING_KEY, AUTH_KEY]);
+      setTarget("welcome");
     })();
   }, []);
 
   if (target === null) {
-    return <View style={{ flex: 1, backgroundColor: "#F5F3FF" }} />;
+    return <View style={{ flex: 1, backgroundColor: "#171525" }} />;
   }
 
   return <Redirect href={target as any} />;

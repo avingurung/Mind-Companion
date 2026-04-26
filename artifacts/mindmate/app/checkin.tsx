@@ -31,11 +31,11 @@ import { useMoodStore } from "@/context/MoodContext";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 const MOODS = [
-  { emoji: "😔", label: "Sad", value: 1, color: "#6B7DB3", bg: "#EEF1FA" },
-  { emoji: "😰", label: "Anxious", value: 2, color: "#F59E0B", bg: "#FFFBEB" },
-  { emoji: "😐", label: "Okay", value: 3, color: "#A78BFA", bg: "#F5F3FF" },
-  { emoji: "🙂", label: "Good", value: 4, color: "#7C3AED", bg: "#EDE9FE" },
-  { emoji: "🤩", label: "Amazing", value: 5, color: "#6C63FF", bg: "#EDEDFF" },
+  { emoji: "😔", label: "Sad",     value: 1, color: "#6B7DB3", bg: "#6B7DB325" },
+  { emoji: "😰", label: "Anxious", value: 2, color: "#F59E0B", bg: "#F59E0B20" },
+  { emoji: "😐", label: "Okay",    value: 3, color: "#A78BFA", bg: "#A78BFA22" },
+  { emoji: "🙂", label: "Good",    value: 4, color: "#7C3AED", bg: "#7C3AED22" },
+  { emoji: "🤩", label: "Amazing", value: 5, color: "#6C63FF", bg: "#6C63FF22" },
 ];
 
 const SLIDER_MIN = 1;
@@ -51,6 +51,7 @@ function AnimatedMoodButton({
   isSelected: boolean;
   onPress: () => void;
 }) {
+  const colors = useColors();
   const scale = useSharedValue(1);
   const glow = useSharedValue(0);
 
@@ -90,8 +91,8 @@ function AnimatedMoodButton({
         style={[
           styles.moodBtn,
           {
-            backgroundColor: isSelected_ ? mood.bg : "#F8F7FF",
-            borderColor: isSelected_ ? mood.color : "#E5E0FF",
+            backgroundColor: isSelected_ ? mood.bg : colors.card,
+            borderColor: isSelected_ ? mood.color : colors.border,
             borderWidth: isSelected_ ? 2.5 : 1.5,
           },
         ]}
@@ -117,17 +118,18 @@ function EnergySlider({
   onChange: (v: number) => void;
   colors: ReturnType<typeof useColors>;
 }) {
-  const trackWidth = useRef(0);
-  const fillAnim = useSharedValue((value - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN));
+  const trackWidthRef = useRef(0);
+  const trackWidthSV  = useSharedValue(0);
+  const fillAnim      = useSharedValue((value - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN));
 
   const fillStyle = useAnimatedStyle(() => ({
     width: `${fillAnim.value * 100}%`,
   }));
 
-  const thumbStyle = useAnimatedStyle(() => ({
-    left: `${fillAnim.value * 100}%`,
-    transform: [{ translateX: -14 }],
-  }));
+  const thumbStyle = useAnimatedStyle(() => {
+    const usable = Math.max(0, trackWidthSV.value - TRACK_PADDING * 2);
+    return { left: TRACK_PADDING + fillAnim.value * usable - 14 };
+  });
 
   const panResponder = useRef(
     PanResponder.create({
@@ -135,7 +137,7 @@ function EnergySlider({
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: (evt) => {
         const x = evt.nativeEvent.locationX - TRACK_PADDING;
-        const usableWidth = trackWidth.current - TRACK_PADDING * 2;
+        const usableWidth = trackWidthRef.current - TRACK_PADDING * 2;
         if (usableWidth <= 0) return;
         const ratio = Math.max(0, Math.min(1, x / usableWidth));
         const newVal = Math.round(ratio * (SLIDER_MAX - SLIDER_MIN) + SLIDER_MIN);
@@ -145,7 +147,7 @@ function EnergySlider({
       },
       onPanResponderMove: (evt) => {
         const x = evt.nativeEvent.locationX - TRACK_PADDING;
-        const usableWidth = trackWidth.current - TRACK_PADDING * 2;
+        const usableWidth = trackWidthRef.current - TRACK_PADDING * 2;
         if (usableWidth <= 0) return;
         const ratio = Math.max(0, Math.min(1, x / usableWidth));
         const newVal = Math.round(ratio * (SLIDER_MAX - SLIDER_MIN) + SLIDER_MIN);
@@ -169,7 +171,11 @@ function EnergySlider({
 
       <View
         style={styles.sliderTrackContainer}
-        onLayout={(e) => { trackWidth.current = e.nativeEvent.layout.width; }}
+        onLayout={(e) => {
+          const w = e.nativeEvent.layout.width;
+          trackWidthRef.current = w;
+          trackWidthSV.value = w;
+        }}
         {...panResponder.panHandlers}
         hitSlop={{ top: 16, bottom: 16 }}
       >
@@ -234,21 +240,18 @@ export default function CheckInScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Header gradient strip */}
-      <LinearGradient
-        colors={[selectedMoodData?.color ?? colors.gradientStart, selectedMoodData?.color ? selectedMoodData.color + "88" : colors.gradientEnd, colors.background]}
-        style={[styles.headerGradient, { paddingTop: topPadding + 8 }]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-      >
+      {/* Header */}
+      <View style={[styles.modalHeader, { paddingTop: topPadding + 8, backgroundColor: colors.background, borderBottomColor: colors.border }]}>
+        <View style={{ width: 36 }} />
+        <Text style={[styles.modalTitle, { color: colors.foreground }]}>Check In</Text>
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.closeBtn}
+          style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
-          <Feather name="x" size={22} color="#fff" />
+          <Feather name="x" size={18} color={colors.foreground} />
         </TouchableOpacity>
-      </LinearGradient>
+      </View>
 
       <ScrollView
         style={{ flex: 1 }}
@@ -368,16 +371,24 @@ export default function CheckInScreen() {
 const MOOD_BTN_SIZE = (SCREEN_WIDTH - 40 - 24) / 3;
 
 const styles = StyleSheet.create({
-  headerGradient: {
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingBottom: 20,
-    alignItems: "flex-end",
+    paddingBottom: 14,
+    borderBottomWidth: 0.5,
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    letterSpacing: -0.2,
   },
   closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.25)",
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -167,7 +167,7 @@ function Editor({
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       {/* Editor header */}
       <LinearGradient
-        colors={["#3B35B0", "#6C63FF", "#9B8FFF"]}
+        colors={["#1A1838", "#201E42"]}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
         style={[styles.editorHeader, { paddingTop: topPad + 8 }]}
       >
@@ -347,7 +347,7 @@ export default function JournalScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {/* Header */}
       <LinearGradient
-        colors={["#3B35B0", "#6C63FF", "#C4B5FD"]}
+        colors={["#1A1838", "#201E42"]}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: topPadding + 8 }]}
       >
@@ -367,7 +367,7 @@ export default function JournalScreen() {
             style={styles.newBtn}
             activeOpacity={0.8}
           >
-            <Feather name="plus" size={18} color="#6C63FF" />
+            <Feather name="plus" size={18} color="#A78BFA" />
           </TouchableOpacity>
         </View>
 
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   headerEmoji: { fontSize: 32, textAlign: "center" },
   headerTitle: { color: "#fff", fontSize: 22, fontWeight: "800", letterSpacing: -0.5, textAlign: "center" },
-  newBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  newBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   statsRow: { flexDirection: "row", backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 20, paddingVertical: 16, paddingHorizontal: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)" },
   statItem: { flex: 1, alignItems: "center", gap: 3 },
   statNum: { color: "#fff", fontSize: 20, fontWeight: "800", letterSpacing: -0.5 },
@@ -547,8 +547,8 @@ const styles = StyleSheet.create({
   editorHeaderBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   editorHeaderTitle: { color: "#fff", fontSize: 17, fontWeight: "800", letterSpacing: -0.3 },
   editorHeaderSub: { color: "rgba(255,255,255,0.6)", fontSize: 12, textAlign: "center", marginTop: 2 },
-  editorSaveBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#fff", paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20 },
-  editorSaveBtnText: { color: "#6C63FF", fontSize: 13, fontWeight: "800" },
+  editorSaveBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(108,99,255,0.25)", paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, borderWidth: 1, borderColor: "rgba(167,139,250,0.3)" },
+  editorSaveBtnText: { color: "#C4B5FD", fontSize: 13, fontWeight: "800" },
   moodRow: { flexDirection: "row", gap: 8 },
   moodBtn: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 16, borderWidth: 1, gap: 3, position: "relative" },
   moodBtnEmoji: { fontSize: 22 },

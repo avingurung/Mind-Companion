@@ -6,17 +6,27 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mindmate",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/images/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F5F3FF"
+      "backgroundColor": "#171525"
     },
     "ios": {
       "supportsTablet": false
     },
-    "android": {},
+    "android": {
+      "statusBar": {
+        "backgroundColor": "#171525",
+        "barStyle": "light-content",
+        "translucent": false
+      },
+      "navigationBar": {
+        "backgroundColor": "#171525",
+        "barStyle": "light"
+      }
+    },
     "web": {
       "favicon": "./assets/images/icon.png"
     },

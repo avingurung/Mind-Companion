@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -16,16 +16,26 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
   withTiming,
-  withDelay,
   FadeInDown,
   FadeInRight,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { BlurView } from "expo-blur";
 
 import { useColors } from "@/hooks/useColors";
-import { useMoodStore } from "@/context/MoodContext";
+import { useMoodStore, MoodEntry } from "@/context/MoodContext";
+
+function calcStreak(history: MoodEntry[]): number {
+  if (history.length === 0) return 0;
+  const checkedDays = new Set(history.map((e) => new Date(e.date).toDateString()));
+  let streak = 0;
+  const cursor = new Date();
+  while (checkedDays.has(cursor.toDateString())) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
 
 const { width } = Dimensions.get("window");
 
@@ -38,50 +48,17 @@ const MOODS = [
 ];
 
 const QUICK_ACTIONS = [
-  { icon: "wind",           label: "Breathe", color: ["#6C63FF", "#8B5CF6"], route: "/breathing" },
-  { icon: "book-open",      label: "Journal", color: ["#A78BFA", "#C4B5FD"], route: "/journal" },
-  { icon: "message-circle", label: "AI Chat", color: ["#7C3AED", "#9D4EDD"], route: "/(tabs)/chat" },
-  { icon: "moon",           label: "Sleep",   color: ["#4F46E5", "#6C63FF"], route: "/sleep" },
+  { icon: "wind",           label: "Breathe",  subtitle: "Calm your mind",  color: ["#1E1C3A", "#252348"] as [string, string], route: "/breathing"    },
+  { icon: "book-open",      label: "Journal",  subtitle: "Write it out",    color: ["#1D1A38", "#242146"] as [string, string], route: "/journal"      },
+  { icon: "message-circle", label: "AI Chat",  subtitle: "Talk to AI",      color: ["#1C1A3C", "#232244"] as [string, string], route: "/(tabs)/chat"  },
+  { icon: "moon",           label: "Sleep",    subtitle: "Rest well",       color: ["#191730", "#201E3E"] as [string, string], route: "/sleep"        },
 ];
 
-// ── Each exercise now has its own unique route ────────────────────────────────
 const EXERCISES = [
-  {
-    id: "1",
-    title: "4-7-8 Breathing",
-    subtitle: "Calm your nervous system",
-    duration: "5 min",
-    icon: "lungs",
-    color: "#6C63FF",
-    route: "/breathing",
-  },
-  {
-    id: "2",
-    title: "Body Scan Meditation",
-    subtitle: "Release tension head to toe",
-    duration: "10 min",
-    icon: "human",
-    color: "#A78BFA",
-    route: "/meditation",
-  },
-  {
-    id: "3",
-    title: "Gratitude Practice",
-    subtitle: "Shift your perspective",
-    duration: "3 min",
-    icon: "heart-outline",
-    color: "#7C3AED",
-    route: "/gratitude",
-  },
-  {
-    id: "4",
-    title: "Progressive Relaxation",
-    subtitle: "Deep muscle relaxation",
-    duration: "8 min",
-    icon: "yoga",
-    color: "#8B5CF6",
-    route: "/relaxation",
-  },
+  { id: "1", title: "4-7-8 Breathing",       subtitle: "Calm your nervous system", duration: "5 min",  icon: "lungs",        color: "#6C63FF", route: "/breathing",  haptic: true  },
+  { id: "2", title: "Body Scan Meditation",   subtitle: "Release tension head to toe", duration: "10 min", icon: "human",      color: "#A78BFA", route: "/meditation", haptic: false },
+  { id: "3", title: "Gratitude Practice",     subtitle: "Shift your perspective",   duration: "3 min",  icon: "heart-outline",color: "#7C3AED", route: "/gratitude",  haptic: false },
+  { id: "4", title: "Progressive Relaxation", subtitle: "Deep muscle relaxation",   duration: "8 min",  icon: "yoga",         color: "#8B5CF6", route: "/relaxation", haptic: true  },
 ];
 
 function MoodButton({
@@ -145,12 +122,12 @@ function QuickActionCard({ action, index }: { action: (typeof QUICK_ACTIONS)[0];
 
   return (
     <Animated.View
-      entering={FadeInDown.delay(200 + index * 60).springify()}
+      entering={FadeInDown.delay(160 + index * 60).springify()}
       style={[animatedStyle, styles.quickActionWrapper]}
     >
       <TouchableOpacity
-        activeOpacity={0.85}
-        onPressIn={() => { scale.value = withSpring(0.94, { damping: 12 }); }}
+        activeOpacity={1}
+        onPressIn={() => { scale.value = withSpring(0.93, { damping: 12 }); }}
         onPressOut={() => { scale.value = withSpring(1, { damping: 12 }); }}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -158,15 +135,23 @@ function QuickActionCard({ action, index }: { action: (typeof QUICK_ACTIONS)[0];
         }}
       >
         <LinearGradient
-          colors={action.color as [string, string]}
+          colors={action.color}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.quickAction}
         >
-          <View style={styles.quickActionIconWrapper}>
-            <Feather name={action.icon as any} size={24} color="#fff" />
+          <View style={styles.quickActionTop}>
+            <View style={styles.quickActionIconBox}>
+              <Feather name={action.icon as any} size={20} color="#fff" />
+            </View>
+            <View style={styles.quickActionArrowBox}>
+              <Feather name="arrow-up-right" size={13} color="rgba(255,255,255,0.8)" />
+            </View>
           </View>
-          <Text style={styles.quickActionText}>{action.label}</Text>
+          <View style={styles.quickActionBottom}>
+            <Text style={styles.quickActionLabel}>{action.label}</Text>
+            <Text style={styles.quickActionSub}>{action.subtitle}</Text>
+          </View>
         </LinearGradient>
       </TouchableOpacity>
     </Animated.View>
@@ -188,8 +173,7 @@ function ExerciseCard({ exercise, index }: { exercise: (typeof EXERCISES)[0]; in
         onPressIn={() => { scale.value = withSpring(0.97, { damping: 12 }); }}
         onPressOut={() => { scale.value = withSpring(1, { damping: 12 }); }}
         onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          // ✅ Each exercise goes to its own unique screen
+          if (exercise.haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           router.push(exercise.route as any);
         }}
       >
@@ -216,7 +200,8 @@ function ExerciseCard({ exercise, index }: { exercise: (typeof EXERCISES)[0]; in
 export default function HomeScreen() {
   const colors  = useColors();
   const insets  = useSafeAreaInsets();
-  const { todayMood } = useMoodStore();
+  const { todayMood, history } = useMoodStore();
+  const streak = useMemo(() => calcStreak(history), [history]);
 
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : 0;
@@ -249,8 +234,8 @@ export default function HomeScreen() {
         {/* Header */}
         <Animated.View entering={FadeInDown.delay(0).springify()} style={styles.header}>
           <View>
-            <Text style={[styles.greeting, { color: colors.mutedForeground }]}>{greeting()}</Text>
-            <Text style={[styles.userName, { color: colors.foreground }]}>How are you today?</Text>
+            <Text style={[styles.greeting, { color: colors.mutedForeground }]}>{greeting()},</Text>
+            <Text style={[styles.userName, { color: colors.foreground }]}>MindMate User</Text>
             <Text style={[styles.dateText, { color: colors.mutedForeground }]}>{todayDate}</Text>
           </View>
 
@@ -269,7 +254,7 @@ export default function HomeScreen() {
         {/* Mood Card */}
         <Animated.View entering={FadeInDown.delay(80).springify()}>
           <LinearGradient
-            colors={["#6C63FF", "#8B5CF6", "#7C3AED"]}
+            colors={["#1E1C3A", "#252348", "#1C1A38"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.moodCard}
@@ -306,12 +291,8 @@ export default function HomeScreen() {
         <Animated.View entering={FadeInDown.delay(160).springify()}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Quick Actions</Text>
-            <View style={[styles.sectionBadge, { backgroundColor: "rgba(108,99,255,0.22)", borderWidth: 1, borderColor: "rgba(167,139,250,0.3)" }]}>
-              <Text style={[styles.sectionBadgeText, { color: "#C4B5FD" }]}>4 tools</Text>
-            </View>
           </View>
         </Animated.View>
-
         <View style={styles.quickActionsGrid}>
           {QUICK_ACTIONS.map((action, index) => (
             <QuickActionCard key={action.label} action={action} index={index} />
@@ -319,8 +300,8 @@ export default function HomeScreen() {
         </View>
 
         {/* Daily Insight */}
-        <Animated.View entering={FadeInDown.delay(320).springify()}>
-          <LinearGradient colors={["rgba(251,191,36,0.15)", "rgba(245,158,11,0.08)"]} style={[styles.insightCard, { borderColor: "rgba(251,191,36,0.22)" }]}>
+        <Animated.View entering={FadeInDown.delay(340).springify()}>
+          <LinearGradient colors={["rgba(251,191,36,0.09)", "rgba(245,158,11,0.04)"]} style={[styles.insightCard, { borderColor: "rgba(251,191,36,0.14)" }]}>
             <View style={styles.insightHeader}>
               <View style={styles.insightTag}>
                 <Feather name="zap" size={12} color="#FCD34D" />
@@ -341,7 +322,7 @@ export default function HomeScreen() {
         </Animated.View>
 
         {/* Recommended Exercises */}
-        <Animated.View entering={FadeInDown.delay(400).springify()}>
+        <Animated.View entering={FadeInDown.delay(420).springify()}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Recommended for You</Text>
             <TouchableOpacity>
@@ -355,18 +336,30 @@ export default function HomeScreen() {
         ))}
 
         {/* Streak Card */}
-        <Animated.View entering={FadeInDown.delay(600).springify()}>
-          <LinearGradient colors={["#1A1A2E", "#16213E"]} style={styles.streakCard}>
+        <Animated.View entering={FadeInDown.delay(600).springify()} style={styles.streakCard}>
+          <LinearGradient colors={["#1A1040", "#2D1B69"]} style={styles.streakGradient}>
             <View style={styles.streakLeft}>
-              <Text style={styles.streakEmoji}>🔥</Text>
+              <Text style={styles.streakBigFire}>🔥</Text>
               <View>
-                <Text style={styles.streakTitle}>Keep your streak!</Text>
-                <Text style={styles.streakSubtitle}>Check in daily to build your habit</Text>
+                <Text style={styles.streakBigNum}>
+                  {streak > 0 ? `${streak} Day Streak` : "Keep Your Streak!"}
+                </Text>
+                <Text style={styles.streakBigSub}>
+                  {streak === 0
+                    ? "Check in daily to build your habit"
+                    : streak === 1
+                    ? "Great start! Come back tomorrow."
+                    : streak < 7
+                    ? `${7 - streak} more days to a week!`
+                    : "Incredible consistency!"}
+                </Text>
               </View>
             </View>
-            <TouchableOpacity style={styles.streakBtn} onPress={() => router.push("/checkin")}>
-              <Text style={styles.streakBtnText}>Check in</Text>
-            </TouchableOpacity>
+            <View style={styles.streakRings}>
+              {[...Array(7)].map((_, i) => (
+                <View key={i} style={[styles.streakRing, { backgroundColor: i < streak ? "#6C63FF" : "rgba(255,255,255,0.15)" }]} />
+              ))}
+            </View>
           </LinearGradient>
         </Animated.View>
 
@@ -383,17 +376,17 @@ const styles = StyleSheet.create({
   dateText: { fontSize: 13 },
   notifButton: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   notifDot: { position: "absolute", top: 10, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: "#FF4B6E", borderWidth: 1.5, borderColor: "#fff" },
-  moodCard: { borderRadius: 28, padding: 24, marginBottom: 28, overflow: "hidden" },
-  decorCircle1: { position: "absolute", width: 160, height: 160, borderRadius: 80, backgroundColor: "rgba(255,255,255,0.06)", top: -40, right: -30 },
-  decorCircle2: { position: "absolute", width: 100, height: 100, borderRadius: 50, backgroundColor: "rgba(255,255,255,0.06)", bottom: -20, left: 40 },
+  moodCard: { borderRadius: 28, padding: 24, marginBottom: 28, overflow: "hidden", borderWidth: 1, borderColor: "rgba(108,99,255,0.18)" },
+  decorCircle1: { position: "absolute", width: 160, height: 160, borderRadius: 80, backgroundColor: "rgba(108,99,255,0.06)", top: -40, right: -30 },
+  decorCircle2: { position: "absolute", width: 100, height: 100, borderRadius: 50, backgroundColor: "rgba(108,99,255,0.04)", bottom: -20, left: 40 },
   moodCardBadge: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },
-  moodCardBadgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#A8FF78" },
-  moodCardBadgeText: { fontSize: 12, color: "rgba(255,255,255,0.7)", fontWeight: "500", textTransform: "uppercase", letterSpacing: 0.8 },
+  moodCardBadgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#A78BFA" },
+  moodCardBadgeText: { fontSize: 12, color: "rgba(255,255,255,0.5)", fontWeight: "500", textTransform: "uppercase", letterSpacing: 0.8 },
   moodCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 22, gap: 12 },
-  moodCardTitle: { fontSize: 20, fontWeight: "800", color: "#fff", marginBottom: 4, letterSpacing: -0.3 },
-  moodCardSubtitle: { fontSize: 13, color: "rgba(255,255,255,0.72)" },
-  moodCardCta: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(255,255,255,0.2)", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },
-  moodCardCtaText: { fontSize: 12, fontWeight: "700", color: "#fff" },
+  moodCardTitle: { fontSize: 20, fontWeight: "800", color: "rgba(255,255,255,0.92)", marginBottom: 4, letterSpacing: -0.3 },
+  moodCardSubtitle: { fontSize: 13, color: "rgba(255,255,255,0.5)" },
+  moodCardCta: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(255,255,255,0.08)", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" },
+  moodCardCtaText: { fontSize: 12, fontWeight: "700", color: "rgba(255,255,255,0.8)" },
   moodRow: { flexDirection: "row", justifyContent: "space-between" },
   moodButton: { alignItems: "center", padding: 10, borderRadius: 18, minWidth: 54, position: "relative" },
   moodEmoji: { fontSize: 30, marginBottom: 5 },
@@ -401,21 +394,23 @@ const styles = StyleSheet.create({
   moodDot: { position: "absolute", bottom: 4, width: 4, height: 4, borderRadius: 2 },
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
   sectionTitle: { fontSize: 19, fontWeight: "800", letterSpacing: -0.3 },
-  sectionBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  sectionBadgeText: { fontSize: 12, fontWeight: "600" },
   seeAllText: { fontSize: 14, fontWeight: "600" },
   quickActionsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: 28 },
-  quickActionWrapper: { width: "47%" },
-  quickAction: { borderRadius: 22, padding: 20, alignItems: "flex-start", gap: 14, minHeight: 100 },
-  quickActionIconWrapper: { width: 44, height: 44, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
-  quickActionText: { color: "#fff", fontSize: 15, fontWeight: "700", letterSpacing: -0.2 },
+  quickActionWrapper: { width: "47.5%" },
+  quickAction: { borderRadius: 26, padding: 18, minHeight: 130, overflow: "hidden", borderWidth: 1, borderColor: "rgba(108,99,255,0.18)" },
+  quickActionTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 32 },
+  quickActionIconBox: { width: 46, height: 46, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.08)", alignItems: "center", justifyContent: "center" },
+  quickActionArrowBox: { width: 28, height: 28, borderRadius: 9, backgroundColor: "rgba(255,255,255,0.06)", alignItems: "center", justifyContent: "center" },
+  quickActionBottom: { gap: 3 },
+  quickActionLabel: { color: "rgba(255,255,255,0.92)", fontSize: 16, fontWeight: "800", letterSpacing: -0.3 },
+  quickActionSub: { color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: "500" },
   insightCard: { borderRadius: 22, padding: 20, borderWidth: 1, marginBottom: 28 },
   insightHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
   insightTag: { flexDirection: "row", alignItems: "center", gap: 5 },
   insightTagText: { fontSize: 12, fontWeight: "700", color: "#FCD34D", textTransform: "uppercase", letterSpacing: 0.5 },
-  insightText: { fontSize: 15, lineHeight: 23, color: "#FDE68A", marginBottom: 16, fontWeight: "500" },
+  insightText: { fontSize: 15, lineHeight: 23, color: "rgba(253,230,138,0.75)", marginBottom: 16, fontWeight: "500" },
   shareBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
-  shareBtnText: { fontSize: 13, fontWeight: "600", color: "#FCD34D" },
+  shareBtnText: { fontSize: 13, fontWeight: "600", color: "rgba(252,211,77,0.7)" },
   exerciseCard: { flexDirection: "row", alignItems: "center", padding: 16, borderRadius: 20, borderWidth: 1, gap: 14 },
   exerciseIconContainer: { width: 52, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   exerciseInfo: { flex: 1 },
@@ -423,11 +418,12 @@ const styles = StyleSheet.create({
   exerciseSubtitle: { fontSize: 13 },
   durationBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
   durationText: { fontSize: 12, fontWeight: "700" },
-  streakCard: { borderRadius: 22, padding: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
-  streakLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
-  streakEmoji: { fontSize: 32 },
-  streakTitle: { fontSize: 15, fontWeight: "700", color: "#fff", marginBottom: 2 },
-  streakSubtitle: { fontSize: 12, color: "rgba(255,255,255,0.6)" },
-  streakBtn: { backgroundColor: "#6C63FF", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20 },
-  streakBtnText: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  streakCard: { borderRadius: 24, overflow: "hidden", marginTop: 4 },
+  streakGradient: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 18, borderWidth: 1, borderColor: "rgba(108,99,255,0.3)" },
+  streakLeft: { flexDirection: "row", alignItems: "center", gap: 14, flex: 1 },
+  streakBigFire: { fontSize: 36 },
+  streakBigNum: { color: "#fff", fontSize: 17, fontWeight: "800", marginBottom: 3, letterSpacing: -0.3 },
+  streakBigSub: { color: "rgba(255,255,255,0.65)", fontSize: 12, maxWidth: 160 },
+  streakRings: { flexDirection: "row", gap: 5 },
+  streakRing: { width: 10, height: 10, borderRadius: 5 },
 });

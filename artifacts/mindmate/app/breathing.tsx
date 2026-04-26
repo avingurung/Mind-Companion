@@ -347,7 +347,7 @@ export default function BreathingScreen() {
           <View
             style={[
               styles.timerDot,
-              { backgroundColor: isRunning ? "#A8FF78" : "#888" },
+              { backgroundColor: isRunning ? "#A78BFA" : "#555" },
             ]}
           />
           <Text style={styles.timerText}>{formatTime(sessionSecs)}</Text>
