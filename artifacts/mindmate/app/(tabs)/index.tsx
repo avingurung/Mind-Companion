@@ -55,7 +55,7 @@ const QUICK_ACTIONS = [
 
 const EXERCISES = [
   { id: "1", title: "4-7-8 Breathing",       subtitle: "Calm your nervous system", duration: "5 min",  icon: "lungs",        color: "#6C63FF", route: "/breathing",  haptic: true  },
-  { id: "2", title: "Body Scan Meditation",   subtitle: "Release tension head to toe", duration: "10 min", icon: "human",      color: "#A78BFA", route: "/meditation", haptic: false },
+  { id: "2", title: "Body Scan Meditation",   subtitle: "Release tension head to toe", duration: "10 min", icon: "human",      color: "#A78BFA", route: "/body-scan",  haptic: false },
   { id: "3", title: "Gratitude Practice",     subtitle: "Shift your perspective",   duration: "3 min",  icon: "heart-outline",color: "#7C3AED", route: "/gratitude",  haptic: false },
   { id: "4", title: "Progressive Relaxation", subtitle: "Deep muscle relaxation",   duration: "8 min",  icon: "yoga",         color: "#8B5CF6", route: "/relaxation", haptic: true  },
 ];

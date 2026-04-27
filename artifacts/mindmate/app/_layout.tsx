@@ -37,7 +37,7 @@ function RootLayoutNav() {
       <Stack.Screen name="journal"      options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="checkin"   options={{ presentation: "modal", animation: "slide_from_bottom" }} />
       <Stack.Screen name="breathing" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
-      <Stack.Screen name="meditation" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+      <Stack.Screen name="body-scan"  options={{ presentation: "modal", animation: "slide_from_bottom" }} />
       <Stack.Screen name="gratitude" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
       <Stack.Screen name="relaxation" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
     </Stack>
