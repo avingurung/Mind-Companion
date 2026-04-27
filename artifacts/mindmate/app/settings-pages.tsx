@@ -409,19 +409,11 @@ function FeedbackPage({ colors }: { colors: ReturnType<typeof useColors> }) {
             <TouchableOpacity
               key={c.id}
               onPress={() => setCategory(c.id)}
-              style={[
-                styles.categoryCard,
-                {
-                  backgroundColor: category === c.id ? "rgba(108,99,255,0.18)" : "rgba(255,255,255,0.06)",
-                  borderColor: category === c.id ? "rgba(167,139,250,0.35)" : "rgba(255,255,255,0.10)",
-                },
-              ]}
+              style={[styles.categoryCard, category === c.id && styles.categoryCardActive]}
               activeOpacity={0.8}
             >
-              <View style={[styles.categoryIconWrap, { backgroundColor: category === c.id ? "rgba(108,99,255,0.30)" : "rgba(255,255,255,0.08)" }]}>
-                <Feather name={c.icon as any} size={16} color={category === c.id ? "#C4B5FD" : "rgba(255,255,255,0.40)"} />
-              </View>
-              <Text style={[styles.categoryCardLabel, { color: category === c.id ? "#C4B5FD" : "rgba(255,255,255,0.40)" }]}>
+              <Feather name={c.icon as any} size={15} color={category === c.id ? "#fff" : "rgba(255,255,255,0.40)"} />
+              <Text style={[styles.categoryCardLabel, { color: category === c.id ? "#fff" : "rgba(255,255,255,0.40)" }]}>
                 {c.label}
               </Text>
             </TouchableOpacity>
@@ -742,28 +734,32 @@ const styles = StyleSheet.create({
   categoryGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
-    marginTop: 10,
+    gap: 4,
+    marginTop: 6,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
+    padding: 4,
   },
   categoryCard: {
-    width: "47%",
-    alignItems: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    gap: 10,
-  },
-  categoryIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: "47.5%",
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    paddingVertical: 11,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    gap: 7,
+  },
+  categoryCardActive: {
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
   },
   categoryCardLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   textArea: {
     borderWidth: 1,
