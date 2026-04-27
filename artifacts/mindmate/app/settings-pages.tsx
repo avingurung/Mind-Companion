@@ -181,8 +181,8 @@ function ExportPage({ colors }: { colors: ReturnType<typeof useColors> }) {
               style={[styles.segmentItem, format === f.id && styles.segmentItemActive]}
               activeOpacity={0.8}
             >
-              <Feather name={f.icon} size={14} color={format === f.id ? "#fff" : colors.mutedForeground} />
-              <Text style={[styles.segmentText, { color: format === f.id ? "#fff" : colors.mutedForeground }]}>
+              <Feather name={f.icon} size={14} color={format === f.id ? "#C4B5FD" : colors.mutedForeground} />
+              <Text style={[styles.segmentText, { color: format === f.id ? "#C4B5FD" : colors.mutedForeground }]}>
                 {f.label}
               </Text>
             </TouchableOpacity>
@@ -391,12 +391,12 @@ function FeedbackPage({ colors }: { colors: ReturnType<typeof useColors> }) {
   ];
 
   return submitted ? (
-    <View style={[styles.card, { backgroundColor: "#F0FDF4", borderColor: "#22C55E25" }]}>
-      <View style={{ alignItems: "center", paddingVertical: 20 }}>
-        <Text style={{ fontSize: 52, marginBottom: 12 }}>💜</Text>
-        <Text style={[styles.cardTitle, { color: "#166534", textAlign: "center" }]}>Feedback received!</Text>
-        <Text style={[styles.bodyText, { color: "#15803D", textAlign: "center" }]}>
-          Thank you for helping us make MindMate better. We read every message.
+    <View style={[styles.card, { backgroundColor: colors.card, borderColor: "rgba(108,99,255,0.25)" }]}>
+      <View style={{ alignItems: "center", paddingVertical: 24 }}>
+        <Text style={{ fontSize: 52, marginBottom: 14 }}>💜</Text>
+        <Text style={[styles.cardTitle, { color: colors.foreground, textAlign: "center" }]}>Thank you!</Text>
+        <Text style={[styles.bodyText, { color: colors.mutedForeground, textAlign: "center" }]}>
+          We read every message and use your feedback to make MindMate better.
         </Text>
       </View>
     </View>
@@ -412,16 +412,16 @@ function FeedbackPage({ colors }: { colors: ReturnType<typeof useColors> }) {
               style={[
                 styles.categoryCard,
                 {
-                  backgroundColor: category === c.id ? "#6C63FF12" : colors.secondary,
-                  borderColor: category === c.id ? "#6C63FF" : colors.border,
+                  backgroundColor: category === c.id ? "rgba(108,99,255,0.1)" : "rgba(255,255,255,0.03)",
+                  borderColor: category === c.id ? "rgba(108,99,255,0.45)" : colors.border,
                 },
               ]}
               activeOpacity={0.8}
             >
-              <View style={[styles.categoryIconWrap, { backgroundColor: category === c.id ? "#6C63FF" : colors.border }]}>
-                <Feather name={c.icon as any} size={16} color={category === c.id ? "#fff" : colors.mutedForeground} />
+              <View style={[styles.categoryIconWrap, { backgroundColor: category === c.id ? "rgba(108,99,255,0.25)" : "rgba(255,255,255,0.07)" }]}>
+                <Feather name={c.icon as any} size={16} color={category === c.id ? "#A78BFA" : colors.mutedForeground} />
               </View>
-              <Text style={[styles.categoryCardLabel, { color: category === c.id ? "#6C63FF" : colors.foreground }]}>
+              <Text style={[styles.categoryCardLabel, { color: category === c.id ? "#C4B5FD" : colors.mutedForeground }]}>
                 {c.label}
               </Text>
             </TouchableOpacity>
@@ -646,11 +646,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   segmentItemActive: {
-    backgroundColor: "#6C63FF",
+    backgroundColor: "rgba(108,99,255,0.35)",
   },
   segmentText: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     letterSpacing: 0.3,
   },
   dangerBtn: {
