@@ -178,11 +178,11 @@ function ExportPage({ colors }: { colors: ReturnType<typeof useColors> }) {
             <TouchableOpacity
               key={f.id}
               onPress={() => setFormat(f.id)}
-              style={[styles.segmentItem, format === f.id && styles.segmentItemActive]}
+              style={[styles.segmentItem, format === f.id && styles.pickerItemActive]}
               activeOpacity={0.8}
             >
-              <Feather name={f.icon} size={14} color={format === f.id ? "#fff" : "rgba(255,255,255,0.40)"} />
-              <Text style={[styles.segmentText, { color: format === f.id ? "#fff" : "rgba(255,255,255,0.40)" }]}>
+              <Feather name={f.icon} size={14} color={format === f.id ? "#C4B5FD" : "rgba(255,255,255,0.55)"} />
+              <Text style={[styles.segmentText, { color: format === f.id ? "#C4B5FD" : "rgba(255,255,255,0.55)" }]}>
                 {f.label}
               </Text>
             </TouchableOpacity>
@@ -409,11 +409,11 @@ function FeedbackPage({ colors }: { colors: ReturnType<typeof useColors> }) {
             <TouchableOpacity
               key={c.id}
               onPress={() => setCategory(c.id)}
-              style={[styles.categoryCard, category === c.id && styles.categoryCardActive]}
+              style={[styles.categoryCard, category === c.id && styles.pickerItemActive]}
               activeOpacity={0.8}
             >
-              <Feather name={c.icon as any} size={15} color={category === c.id ? "#fff" : "rgba(255,255,255,0.40)"} />
-              <Text style={[styles.categoryCardLabel, { color: category === c.id ? "#fff" : "rgba(255,255,255,0.40)" }]}>
+              <Feather name={c.icon as any} size={15} color={category === c.id ? "#C4B5FD" : "rgba(255,255,255,0.55)"} />
+              <Text style={[styles.categoryCardLabel, { color: category === c.id ? "#C4B5FD" : "rgba(255,255,255,0.55)" }]}>
                 {c.label}
               </Text>
             </TouchableOpacity>
@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.10)",
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: "rgba(255,255,255,0.07)",
     padding: 4,
     marginTop: 6,
     gap: 4,
@@ -639,10 +639,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
   },
-  segmentItemActive: {
-    backgroundColor: "rgba(255,255,255,0.12)",
+  pickerItemActive: {
+    backgroundColor: "rgba(108,99,255,0.22)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
+    borderColor: "rgba(108,99,255,0.50)",
   },
   segmentText: {
     fontSize: 13,
@@ -736,7 +736,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 4,
     marginTop: 6,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: "rgba(255,255,255,0.07)",
     borderRadius: 14,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.10)",
@@ -751,11 +751,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 10,
     gap: 7,
-  },
-  categoryCardActive: {
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
   },
   categoryCardLabel: {
     fontSize: 13,
