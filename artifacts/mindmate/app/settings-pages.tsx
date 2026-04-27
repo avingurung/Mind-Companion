@@ -169,7 +169,7 @@ function ExportPage({ colors }: { colors: ReturnType<typeof useColors> }) {
 
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Text style={[styles.cardTitle, { color: colors.foreground }]}>Export Format</Text>
-        <View style={[styles.segmentedWrap, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+        <View style={styles.segmentedWrap}>
           {([
             { id: "json", icon: "code",      label: ".JSON" },
             { id: "csv",  icon: "grid",      label: ".CSV"  },
@@ -181,8 +181,8 @@ function ExportPage({ colors }: { colors: ReturnType<typeof useColors> }) {
               style={[styles.segmentItem, format === f.id && styles.segmentItemActive]}
               activeOpacity={0.8}
             >
-              <Feather name={f.icon} size={14} color={format === f.id ? "#C4B5FD" : colors.mutedForeground} />
-              <Text style={[styles.segmentText, { color: format === f.id ? "#C4B5FD" : colors.mutedForeground }]}>
+              <Feather name={f.icon} size={14} color={format === f.id ? "#fff" : "rgba(255,255,255,0.40)"} />
+              <Text style={[styles.segmentText, { color: format === f.id ? "#fff" : "rgba(255,255,255,0.40)" }]}>
                 {f.label}
               </Text>
             </TouchableOpacity>
@@ -412,16 +412,16 @@ function FeedbackPage({ colors }: { colors: ReturnType<typeof useColors> }) {
               style={[
                 styles.categoryCard,
                 {
-                  backgroundColor: category === c.id ? "rgba(108,99,255,0.1)" : "rgba(255,255,255,0.03)",
-                  borderColor: category === c.id ? "rgba(108,99,255,0.45)" : colors.border,
+                  backgroundColor: category === c.id ? "rgba(108,99,255,0.18)" : "rgba(255,255,255,0.06)",
+                  borderColor: category === c.id ? "rgba(167,139,250,0.35)" : "rgba(255,255,255,0.10)",
                 },
               ]}
               activeOpacity={0.8}
             >
-              <View style={[styles.categoryIconWrap, { backgroundColor: category === c.id ? "rgba(108,99,255,0.25)" : "rgba(255,255,255,0.07)" }]}>
-                <Feather name={c.icon as any} size={16} color={category === c.id ? "#A78BFA" : colors.mutedForeground} />
+              <View style={[styles.categoryIconWrap, { backgroundColor: category === c.id ? "rgba(108,99,255,0.30)" : "rgba(255,255,255,0.08)" }]}>
+                <Feather name={c.icon as any} size={16} color={category === c.id ? "#C4B5FD" : "rgba(255,255,255,0.40)"} />
               </View>
-              <Text style={[styles.categoryCardLabel, { color: category === c.id ? "#C4B5FD" : colors.mutedForeground }]}>
+              <Text style={[styles.categoryCardLabel, { color: category === c.id ? "#C4B5FD" : "rgba(255,255,255,0.40)" }]}>
                 {c.label}
               </Text>
             </TouchableOpacity>
@@ -632,6 +632,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     borderRadius: 14,
     borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
+    backgroundColor: "rgba(255,255,255,0.06)",
     padding: 4,
     marginTop: 6,
     gap: 4,
@@ -646,7 +648,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   segmentItemActive: {
-    backgroundColor: "rgba(108,99,255,0.35)",
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
   },
   segmentText: {
     fontSize: 13,
