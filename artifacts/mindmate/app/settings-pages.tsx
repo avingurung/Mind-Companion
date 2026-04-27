@@ -169,22 +169,21 @@ function ExportPage({ colors }: { colors: ReturnType<typeof useColors> }) {
 
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Text style={[styles.cardTitle, { color: colors.foreground }]}>Export Format</Text>
-        <View style={styles.formatRow}>
-          {(["json", "csv", "pdf"] as const).map((f) => (
+        <View style={[styles.segmentedWrap, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+          {([
+            { id: "json", icon: "code",      label: ".JSON" },
+            { id: "csv",  icon: "grid",      label: ".CSV"  },
+            { id: "pdf",  icon: "file-text", label: ".PDF"  },
+          ] as const).map((f) => (
             <TouchableOpacity
-              key={f}
-              onPress={() => { setFormat(f); }}
-              style={[
-                styles.formatChip,
-                {
-                  backgroundColor: format === f ? "#6C63FF" : colors.secondary,
-                  borderColor: format === f ? "#6C63FF" : colors.border,
-                },
-              ]}
+              key={f.id}
+              onPress={() => setFormat(f.id)}
+              style={[styles.segmentItem, format === f.id && styles.segmentItemActive]}
               activeOpacity={0.8}
             >
-              <Text style={[styles.formatText, { color: format === f ? "#fff" : colors.mutedForeground }]}>
-                .{f.toUpperCase()}
+              <Feather name={f.icon} size={14} color={format === f.id ? "#fff" : colors.mutedForeground} />
+              <Text style={[styles.segmentText, { color: format === f.id ? "#fff" : colors.mutedForeground }]}>
+                {f.label}
               </Text>
             </TouchableOpacity>
           ))}
@@ -409,18 +408,20 @@ function FeedbackPage({ colors }: { colors: ReturnType<typeof useColors> }) {
           {categories.map((c) => (
             <TouchableOpacity
               key={c.id}
-              onPress={() => { setCategory(c.id); }}
+              onPress={() => setCategory(c.id)}
               style={[
-                styles.categoryChip,
+                styles.categoryCard,
                 {
-                  backgroundColor: category === c.id ? "#6C63FF" : colors.secondary,
+                  backgroundColor: category === c.id ? "#6C63FF12" : colors.secondary,
                   borderColor: category === c.id ? "#6C63FF" : colors.border,
                 },
               ]}
               activeOpacity={0.8}
             >
-              <Feather name={c.icon as any} size={14} color={category === c.id ? "#fff" : colors.mutedForeground} />
-              <Text style={[styles.categoryText, { color: category === c.id ? "#fff" : colors.mutedForeground }]}>
+              <View style={[styles.categoryIconWrap, { backgroundColor: category === c.id ? "#6C63FF" : colors.border }]}>
+                <Feather name={c.icon as any} size={16} color={category === c.id ? "#fff" : colors.mutedForeground} />
+              </View>
+              <Text style={[styles.categoryCardLabel, { color: category === c.id ? "#6C63FF" : colors.foreground }]}>
                 {c.label}
               </Text>
             </TouchableOpacity>
@@ -627,22 +628,30 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
   },
-  formatRow: {
+  segmentedWrap: {
     flexDirection: "row",
-    gap: 10,
-    marginTop: 4,
-  },
-  formatChip: {
-    flex: 1,
-    paddingVertical: 11,
     borderRadius: 14,
     borderWidth: 1,
-    alignItems: "center",
+    padding: 4,
+    marginTop: 6,
+    gap: 4,
   },
-  formatText: {
-    fontSize: 14,
+  segmentItem: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  segmentItemActive: {
+    backgroundColor: "#6C63FF",
+  },
+  segmentText: {
+    fontSize: 13,
     fontWeight: "700",
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
   },
   dangerBtn: {
     flexDirection: "row",
@@ -730,20 +739,27 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10,
-    marginTop: 6,
+    marginTop: 10,
   },
-  categoryChip: {
-    flexDirection: "row",
+  categoryCard: {
+    width: "47%",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 14,
-    borderWidth: 1,
+    paddingVertical: 16,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    gap: 10,
   },
-  categoryText: {
+  categoryIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  categoryCardLabel: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "700",
   },
   textArea: {
     borderWidth: 1,
