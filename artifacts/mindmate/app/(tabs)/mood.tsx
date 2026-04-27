@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Platform,
   Dimensions,
+  ActivityIndicator,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
@@ -21,9 +22,11 @@ import Animated, {
   FadeInRight,
 } from "react-native-reanimated";
 import { router } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 
 import { useColors } from "@/hooks/useColors";
-import { useMoodStore, MoodEntry } from "@/context/MoodContext";
+import { useMoodCheckins, DayCheckin } from "@/hooks/useMoodCheckins";
+import type { MoodCheckin } from "@/types/database";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -39,56 +42,22 @@ function getMoodData(value: number) {
   return MOODS.find((m) => m.value === value) ?? MOODS[2];
 }
 
-const BAR_MAX_H = 110;
+const BAR_MAX_H  = 110;
 const BAR_MIN_H  = 6;
 const CHART_DAYS = 7;
 
-type DaySlot = { label: string; dateStr: string; entry: MoodEntry | null };
-
-function getLast7Days(history: MoodEntry[]): DaySlot[] {
-  const slots: DaySlot[] = [];
-  const today = new Date();
-  for (let i = CHART_DAYS - 1; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(today.getDate() - i);
-    const dateKey = d.toDateString();
-    const entry = [...history].reverse().find((e) => new Date(e.date).toDateString() === dateKey) ?? null;
-    slots.push({
-      label: d.toLocaleDateString("en-US", { weekday: "short" }),
-      dateStr: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-      entry,
-    });
-  }
-  return slots;
+function formatDateShort(dateStr: string): string {
+  return new Date(dateStr + "T00:00:00").toLocaleDateString("en-US", { weekday: "short" });
 }
 
-function calcStreak(history: MoodEntry[]): number {
-  if (history.length === 0) return 0;
-  const checkedDays = new Set(history.map((e) => new Date(e.date).toDateString()));
-  let streak = 0;
-  const cursor = new Date();
-  while (checkedDays.has(cursor.toDateString())) {
-    streak++;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
+function formatDateMedium(dateStr: string): string {
+  return new Date(dateStr + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-function calcStats(slots: DaySlot[], history: MoodEntry[]) {
-  const weekEntries = slots.filter((s) => s.entry).map((s) => s.entry!);
-  const avg = weekEntries.length > 0 ? weekEntries.reduce((sum, e) => sum + e.mood, 0) / weekEntries.length : 0;
-  let bestSlot: DaySlot | null = null;
-  for (const s of slots) {
-    if (!s.entry) continue;
-    if (!bestSlot || s.entry.mood > bestSlot.entry!.mood) bestSlot = s;
-  }
-  return { avgMood: avg, bestDay: bestSlot, totalCheckIns: history.length, weekCheckIns: weekEntries.length };
-}
-
-function AnimatedBar({ slot, index }: { slot: DaySlot; index: number }) {
-  const colors = useColors();
-  const hasEntry = slot.entry !== null;
-  const moodVal  = slot.entry?.mood ?? 0;
+function AnimatedBar({ slot, index }: { slot: DayCheckin; index: number }) {
+  const colors   = useColors();
+  const hasEntry = slot.score !== null;
+  const moodVal  = slot.score ?? 0;
   const moodData = hasEntry ? getMoodData(moodVal) : null;
   const barH     = hasEntry ? BAR_MIN_H + ((moodVal - 1) / 4) * (BAR_MAX_H - BAR_MIN_H) : BAR_MIN_H;
   const isToday  = index === CHART_DAYS - 1;
@@ -101,7 +70,7 @@ function AnimatedBar({ slot, index }: { slot: DaySlot; index: number }) {
     scaleAnim.value  = withDelay(index * 90, withTiming(1, { duration: 200 }));
   }, [barH]);
 
-  const barStyle      = useAnimatedStyle(() => ({ height: heightAnim.value }));
+  const barStyle       = useAnimatedStyle(() => ({ height: heightAnim.value }));
   const containerStyle = useAnimatedStyle(() => ({ transform: [{ scale: scaleAnim.value }] }));
 
   return (
@@ -111,7 +80,7 @@ function AnimatedBar({ slot, index }: { slot: DaySlot; index: number }) {
         <Animated.View style={[barStyle, styles.bar, { backgroundColor: hasEntry ? moodData!.color : colors.border }]} />
       </View>
       <Text style={[styles.barDayLabel, { color: isToday ? "#6C63FF" : colors.mutedForeground, fontWeight: isToday ? "800" : "400" }]}>
-        {slot.label}
+        {slot.dayOfWeek}
       </Text>
       {isToday && <View style={styles.todayDot} />}
     </Animated.View>
@@ -135,10 +104,10 @@ function StatCard({ icon, label, value, sub, color, delay }: {
   );
 }
 
-function EntryRow({ entry, index }: { entry: MoodEntry; index: number }) {
+function EntryRow({ entry, index }: { entry: MoodCheckin; index: number }) {
   const colors    = useColors();
   const moodData  = getMoodData(entry.mood);
-  const date      = new Date(entry.date);
+  const date      = new Date(entry.created_at);
   const dateLabel = date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   const timeLabel = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
@@ -180,16 +149,48 @@ function EntryRow({ entry, index }: { entry: MoodEntry; index: number }) {
 export default function MoodScreen() {
   const colors        = useColors();
   const insets        = useSafeAreaInsets();
-  const { history }   = useMoodStore();
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : 0;
 
-  const slots         = useMemo(() => getLast7Days(history), [history]);
-  const streak        = useMemo(() => calcStreak(history), [history]);
-  const stats         = useMemo(() => calcStats(slots, history), [slots, history]);
-  const avgMoodData   = stats.avgMood > 0 ? getMoodData(Math.round(stats.avgMood)) : null;
-  const avgLabel      = stats.avgMood > 0 ? stats.avgMood.toFixed(1) : "—";
-  const sortedHistory = useMemo(() => [...history].reverse(), [history]);
+  const {
+    checkins, loading, error, refetch,
+    getWeeklyAverage, getStreak, getBestDay, getCheckinsForLast7Days,
+  } = useMoodCheckins();
+
+  // Refetch whenever this screen comes into focus (e.g. returning from check-in modal)
+  useFocusEffect(
+    useCallback(() => { refetch(); }, [refetch])
+  );
+
+  const slots        = useMemo(() => getCheckinsForLast7Days(), [getCheckinsForLast7Days]);
+  const streak       = useMemo(() => getStreak(),              [getStreak]);
+  const weeklyAvg    = useMemo(() => getWeeklyAverage(),       [getWeeklyAverage]);
+  const bestDay      = useMemo(() => getBestDay(),             [getBestDay]);
+  const weekCheckins = useMemo(() => slots.filter((s) => s.score !== null).length, [slots]);
+
+  const avgMoodData = weeklyAvg !== null ? getMoodData(Math.round(weeklyAvg)) : null;
+  const avgLabel    = weeklyAvg !== null ? weeklyAvg.toFixed(1) : "—";
+  const isEmpty     = checkins.length === 0;
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator size="large" color="#6C63FF" />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: "center", justifyContent: "center", padding: 24 }}>
+        <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: "600", marginBottom: 8 }}>Something went wrong</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: 14, textAlign: "center", marginBottom: 20 }}>{error}</Text>
+        <TouchableOpacity onPress={refetch} style={{ backgroundColor: "#6C63FF", paddingHorizontal: 24, paddingVertical: 12, borderRadius: 16 }}>
+          <Text style={{ color: "#fff", fontWeight: "700" }}>Retry</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -213,9 +214,9 @@ export default function MoodScreen() {
               <Text style={styles.headerEyebrow}>YOUR JOURNEY</Text>
               <Text style={styles.headerTitle}>Mood History</Text>
               <Text style={styles.headerSubtitle}>
-                {history.length === 0
+                {checkins.length === 0
                   ? "Start checking in to see patterns"
-                  : `${history.length} check-in${history.length !== 1 ? "s" : ""} logged`}
+                  : `${checkins.length} check-in${checkins.length !== 1 ? "s" : ""} logged`}
               </Text>
             </View>
             <TouchableOpacity
@@ -231,112 +232,14 @@ export default function MoodScreen() {
 
         <View style={styles.body}>
 
-          {/* Stats */}
-          <View style={styles.statsRow}>
-            <StatCard icon="bar-chart-2" label="Avg Mood" value={avgMoodData ? `${avgLabel} ${avgMoodData.emoji}` : "—"} sub="This week" color="#6C63FF" delay={0} />
-            <StatCard icon="sun" label="Best Day" value={stats.bestDay ? `${getMoodData(stats.bestDay.entry!.mood).emoji} ${stats.bestDay.label}` : "—"} sub={stats.bestDay ? stats.bestDay.dateStr : "No data yet"} color="#7C3AED" delay={80} />
-            <StatCard icon="check-circle" label="Total" value={String(stats.totalCheckIns)} sub="Check-ins" color="#A78BFA" delay={160} />
-          </View>
-
-          {/* Chart */}
-          <Animated.View entering={FadeInDown.delay(200)} style={[styles.chartCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.chartHeader}>
-              <View>
-                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Last 7 Days</Text>
-                <Text style={[styles.chartSubtitle, { color: colors.mutedForeground }]}>{stats.weekCheckIns}/{CHART_DAYS} days logged</Text>
-              </View>
-              <View style={[styles.chartBadge, { backgroundColor: "#6C63FF18" }]}>
-                <Text style={styles.chartBadgeText}>Weekly</Text>
-              </View>
-            </View>
-
-            <View style={styles.chartArea}>
-              <View style={styles.yAxis}>
-                {[5, 4, 3, 2, 1].map((v) => (
-                  <Text key={v} style={[styles.yLabel, { color: colors.mutedForeground }]}>{getMoodData(v).emoji}</Text>
-                ))}
-              </View>
-              <View style={styles.barsRow}>
-                {slots.map((slot, i) => <AnimatedBar key={slot.label + i} slot={slot} index={i} />)}
-              </View>
-            </View>
-
-            <View style={styles.legend}>
-              {MOODS.map((m) => (
-                <View key={m.value} style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: m.color }]} />
-                  <Text style={[styles.legendText, { color: colors.mutedForeground }]}>{m.label}</Text>
-                </View>
-              ))}
-            </View>
-          </Animated.View>
-
-          {/* Insight card */}
-          {stats.weekCheckIns >= 3 && (
-            <Animated.View entering={FadeInDown.delay(320)}>
-              <LinearGradient colors={["rgba(251,191,36,0.1)", "rgba(251,191,36,0.05)"]} style={[styles.insightCard, { borderColor: "rgba(251,191,36,0.2)" }]}>
-                <View style={styles.insightHeader}>
-                  <Feather name="trending-up" size={14} color="#F59E0B" />
-                  <Text style={styles.insightLabel}>Weekly Insight</Text>
-                </View>
-                <Text style={styles.insightText}>
-                  {stats.avgMood >= 4
-                    ? `You're having a great week! Your average mood is ${avgLabel} — that's above average. Keep doing what you're doing! 🌟`
-                    : stats.avgMood >= 3
-                    ? `You've checked in ${stats.weekCheckIns} times this week. Consistency is key — you're building a great habit! 💜`
-                    : `You've been through some tough moments this week. Remember, it's okay to not be okay. Consider trying a breathing exercise. 💙`}
-                </Text>
-              </LinearGradient>
-            </Animated.View>
-          )}
-
-          {/* Your Streak */}
-          <Animated.View entering={FadeInDown.delay(340)}>
-            <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 12, marginTop: 8 }]}>Your Streak</Text>
-            <View style={styles.streakCard}>
-              <LinearGradient colors={["#1A1040", "#2D1B69"]} style={styles.streakGradient}>
-                <View style={styles.streakLeft}>
-                  <Text style={styles.streakBigFire}>{streak > 0 ? "🔥" : "💤"}</Text>
-                  <View>
-                    <Text style={styles.streakBigNum}>{streak > 0 ? `${streak} Day Streak` : "No streak yet"}</Text>
-                    <Text style={styles.streakBigSub}>
-                      {streak === 0
-                        ? "Check in today to start your streak!"
-                        : streak === 1
-                        ? "Great start! Come back tomorrow."
-                        : streak < 7
-                        ? `${7 - streak} more days to a week!`
-                        : "Incredible consistency!"}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.streakRings}>
-                  {[...Array(7)].map((_, i) => (
-                    <View key={i} style={[styles.streakRing, { backgroundColor: i < streak ? "#6C63FF" : "rgba(255,255,255,0.15)" }]} />
-                  ))}
-                </View>
-              </LinearGradient>
-            </View>
-          </Animated.View>
-
-          {/* Past entries */}
-          {sortedHistory.length > 0 ? (
-            <View>
-              <View style={styles.entriesHeader}>
-                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Past Entries</Text>
-                <View style={[styles.entriesCountBadge, { backgroundColor: "#6C63FF18" }]}>
-                  <Text style={styles.entriesCountText}>{sortedHistory.length} total</Text>
-                </View>
-              </View>
-              {sortedHistory.map((entry, i) => <EntryRow key={entry.id} entry={entry} index={i} />)}
-            </View>
-          ) : (
-            <Animated.View entering={FadeInDown.delay(400)} style={[styles.emptyState, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          {isEmpty ? (
+            /* Empty state — hides all stats/chart */
+            <Animated.View entering={FadeInDown.delay(200)} style={[styles.emptyState, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <LinearGradient colors={["#6C63FF18", "#A78BFA08"]} style={styles.emptyGradient}>
                 <Text style={styles.emptyEmoji}>📊</Text>
-                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No entries yet</Text>
+                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No check-ins yet</Text>
                 <Text style={[styles.emptyDesc, { color: colors.mutedForeground }]}>
-                  Tap "Check In" to log your first mood and start seeing your patterns here.
+                  Tap "+ Check In" to log your first mood and start seeing your patterns here.
                 </Text>
                 <TouchableOpacity
                   style={styles.emptyBtn}
@@ -349,6 +252,120 @@ export default function MoodScreen() {
                 </TouchableOpacity>
               </LinearGradient>
             </Animated.View>
+          ) : (
+            <>
+              {/* Stats */}
+              <View style={styles.statsRow}>
+                <StatCard
+                  icon="bar-chart-2" label="Avg Mood"
+                  value={avgMoodData ? `${avgLabel} ${avgMoodData.emoji}` : "—"}
+                  sub="This week" color="#6C63FF" delay={0}
+                />
+                <StatCard
+                  icon="sun" label="Best Day"
+                  value={bestDay ? `${getMoodData(bestDay.score).emoji} ${formatDateShort(bestDay.date)}` : "—"}
+                  sub={bestDay ? formatDateMedium(bestDay.date) : "No data yet"}
+                  color="#7C3AED" delay={80}
+                />
+                <StatCard
+                  icon="check-circle" label="Total"
+                  value={String(checkins.length)}
+                  sub="Check-ins" color="#A78BFA" delay={160}
+                />
+              </View>
+
+              {/* Chart */}
+              <Animated.View entering={FadeInDown.delay(200)} style={[styles.chartCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={styles.chartHeader}>
+                  <View>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Last 7 Days</Text>
+                    <Text style={[styles.chartSubtitle, { color: colors.mutedForeground }]}>{weekCheckins}/{CHART_DAYS} days logged</Text>
+                  </View>
+                  <View style={[styles.chartBadge, { backgroundColor: "#6C63FF18" }]}>
+                    <Text style={styles.chartBadgeText}>Weekly</Text>
+                  </View>
+                </View>
+
+                <View style={styles.chartArea}>
+                  <View style={styles.yAxis}>
+                    {[5, 4, 3, 2, 1].map((v) => (
+                      <Text key={v} style={[styles.yLabel, { color: colors.mutedForeground }]}>{getMoodData(v).emoji}</Text>
+                    ))}
+                  </View>
+                  <View style={styles.barsRow}>
+                    {slots.map((slot, i) => <AnimatedBar key={slot.date} slot={slot} index={i} />)}
+                  </View>
+                </View>
+
+                <View style={styles.legend}>
+                  {MOODS.map((m) => (
+                    <View key={m.value} style={styles.legendItem}>
+                      <View style={[styles.legendDot, { backgroundColor: m.color }]} />
+                      <Text style={[styles.legendText, { color: colors.mutedForeground }]}>{m.label}</Text>
+                    </View>
+                  ))}
+                </View>
+              </Animated.View>
+
+              {/* Insight card — only shown with enough data */}
+              {weekCheckins >= 3 && weeklyAvg !== null && (
+                <Animated.View entering={FadeInDown.delay(320)}>
+                  <LinearGradient colors={["rgba(251,191,36,0.1)", "rgba(251,191,36,0.05)"]} style={[styles.insightCard, { borderColor: "rgba(251,191,36,0.2)" }]}>
+                    <View style={styles.insightHeader}>
+                      <Feather name="trending-up" size={14} color="#F59E0B" />
+                      <Text style={styles.insightLabel}>Weekly Insight</Text>
+                    </View>
+                    <Text style={styles.insightText}>
+                      {weeklyAvg >= 4
+                        ? `You're having a great week! Your average mood is ${avgLabel} — that's above average. Keep doing what you're doing! 🌟`
+                        : weeklyAvg >= 3
+                        ? `You've checked in ${weekCheckins} times this week. Consistency is key — you're building a great habit! 💜`
+                        : `You've been through some tough moments this week. Remember, it's okay to not be okay. Consider trying a breathing exercise. 💙`}
+                    </Text>
+                  </LinearGradient>
+                </Animated.View>
+              )}
+
+              {/* Streak */}
+              <Animated.View entering={FadeInDown.delay(340)}>
+                <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 12, marginTop: 8 }]}>Your Streak</Text>
+                <View style={styles.streakCard}>
+                  <LinearGradient colors={["#1A1040", "#2D1B69"]} style={styles.streakGradient}>
+                    <View style={styles.streakLeft}>
+                      <Text style={styles.streakBigFire}>{streak > 0 ? "🔥" : "💤"}</Text>
+                      <View>
+                        <Text style={styles.streakBigNum}>{streak > 0 ? `${streak} Day Streak` : "No streak yet"}</Text>
+                        <Text style={styles.streakBigSub}>
+                          {streak === 0
+                            ? "Check in today to start your streak!"
+                            : streak === 1
+                            ? "Great start! Come back tomorrow."
+                            : streak < 7
+                            ? `${7 - streak} more days to a week!`
+                            : "Incredible consistency!"}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.streakRings}>
+                      {[...Array(7)].map((_, i) => (
+                        <View key={i} style={[styles.streakRing, { backgroundColor: i < streak ? "#6C63FF" : "rgba(255,255,255,0.15)" }]} />
+                      ))}
+                    </View>
+                  </LinearGradient>
+                </View>
+              </Animated.View>
+
+              {/* Past Entries */}
+              <View>
+                <View style={styles.entriesHeader}>
+                  <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Past Entries</Text>
+                  <View style={[styles.entriesCountBadge, { backgroundColor: "#6C63FF18" }]}>
+                    <Text style={styles.entriesCountText}>{checkins.length} total</Text>
+                  </View>
+                </View>
+                {checkins.map((entry, i) => <EntryRow key={entry.id} entry={entry} index={i} />)}
+              </View>
+            </>
           )}
         </View>
       </ScrollView>

@@ -24,7 +24,7 @@ import Animated, {
 import { router, useLocalSearchParams } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
-import { useMoodStore } from "@/context/MoodContext";
+import { useMoodCheckins } from "@/hooks/useMoodCheckins";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -199,14 +199,15 @@ export default function CheckInScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { mood: paramMood } = useLocalSearchParams<{ mood?: string }>();
-  const { addEntry, setTodayMood } = useMoodStore();
+  const { addCheckin } = useMoodCheckins();
 
   const [selectedMood, setSelectedMood] = useState<number | null>(
     paramMood ? parseInt(paramMood, 10) : null
   );
-  const [note, setNote] = useState("");
-  const [energy, setEnergy] = useState(5);
-  const [saving, setSaving] = useState(false);
+  const [note, setNote]       = useState("");
+  const [energy, setEnergy]   = useState(5);
+  const [saving, setSaving]   = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
@@ -214,22 +215,16 @@ export default function CheckInScreen() {
   const selectedMoodData = MOODS.find((m) => m.value === selectedMood);
 
   const handleSave = async () => {
-    if (!selectedMood) {
-      return;
-    }
+    if (!selectedMood) return;
     setSaving(true);
-    await setTodayMood(selectedMood);
-    addEntry({
-      id: Date.now().toString(),
-      mood: selectedMood,
-      note,
-      tags: [],
-      energy,
-      date: new Date().toISOString(),
-    });
-    setTimeout(() => {
+    setErrorMsg(null);
+    const ok = await addCheckin({ mood: selectedMood, energy, note });
+    setSaving(false);
+    if (ok) {
       router.back();
-    }, 300);
+    } else {
+      setErrorMsg("Failed to save your check-in. Please try again.");
+    }
   };
 
   return (
@@ -352,7 +347,10 @@ export default function CheckInScreen() {
           </Text>
         </TouchableOpacity>
 
-        {!selectedMood && (
+        {errorMsg && (
+          <Text style={[styles.selectHint, { color: "#F87171" }]}>{errorMsg}</Text>
+        )}
+        {!selectedMood && !errorMsg && (
           <Text style={[styles.selectHint, { color: colors.mutedForeground }]}>
             Select a mood above to continue
           </Text>
