@@ -24,6 +24,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
+import { useActivitySessions } from "@/hooks/useActivitySessions";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -160,6 +161,7 @@ function MainCircle({
 export default function RelaxationScreen() {
   const colors  = useColors();
   const insets  = useSafeAreaInsets();
+  const { logRelaxationSession } = useActivitySessions();
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -175,10 +177,13 @@ export default function RelaxationScreen() {
   const phaseTimerRef   = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionRef      = useRef<ReturnType<typeof setInterval> | null>(null);
   const countdownRef    = useRef<ReturnType<typeof setInterval> | null>(null);
+  const sessionSecsRef      = useRef(0);
   const liveCountdownRef    = useRef(0);
   const pausedRemainingRef  = useRef<number | null>(null);
   const pausedPhaseRef      = useRef<Phase>("idle");
   const muscleIdxRef        = useRef(0);
+  const sessionStartedRef   = useRef(false);
+  const sessionLoggedRef    = useRef(false);
 
   const clearTimers = () => {
     if (phaseTimerRef.current) clearTimeout(phaseTimerRef.current);
@@ -220,6 +225,8 @@ export default function RelaxationScreen() {
         setCompleted(true);
         isRunningRef.current = false;
         clearTimers();
+        sessionLoggedRef.current = true;
+        logRelaxationSession(MUSCLE_GROUPS.length, MUSCLE_GROUPS.length, sessionSecsRef.current, true);
       } else {
         setMuscleIdx(next);
         muscleIdxRef.current = next;
@@ -245,7 +252,13 @@ export default function RelaxationScreen() {
 
   const handleStart = () => {
     isRunningRef.current = true;
-    sessionRef.current = setInterval(() => setSessionSecs((s) => s + 1), 1000);
+    sessionStartedRef.current = true;
+    sessionRef.current = setInterval(() => {
+      setSessionSecs((s) => {
+        sessionSecsRef.current = s + 1;
+        return s + 1;
+      });
+    }, 1000);
     startTense(0);
   };
 
@@ -261,7 +274,12 @@ export default function RelaxationScreen() {
   const handleResume = () => {
     isRunningRef.current = true;
     setIsPaused(false);
-    sessionRef.current = setInterval(() => setSessionSecs((s) => s + 1), 1000);
+    sessionRef.current = setInterval(() => {
+      setSessionSecs((s) => {
+        sessionSecsRef.current = s + 1;
+        return s + 1;
+      });
+    }, 1000);
     const remaining = pausedRemainingRef.current ?? 1;
     const savedPhase = pausedPhaseRef.current;
     pausedRemainingRef.current = null;
@@ -275,10 +293,20 @@ export default function RelaxationScreen() {
   const handleStop = () => {
     isRunningRef.current = false;
     clearTimers();
+    sessionLoggedRef.current = true;
+    logRelaxationSession(muscleIdxRef.current, MUSCLE_GROUPS.length, sessionSecsRef.current, false);
     router.back();
   };
 
-  useEffect(() => () => clearTimers(), []);
+  useEffect(() => {
+    return () => {
+      clearTimers();
+      if (sessionStartedRef.current && !sessionLoggedRef.current) {
+        sessionLoggedRef.current = true;
+        logRelaxationSession(muscleIdxRef.current, MUSCLE_GROUPS.length, sessionSecsRef.current, false);
+      }
+    };
+  }, [logRelaxationSession]);
 
   const muscle = MUSCLE_GROUPS[muscleIdx];
   const isActive = phase !== "idle" && phase !== "complete";

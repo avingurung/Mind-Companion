@@ -24,6 +24,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
+import { useActivitySessions } from "@/hooks/useActivitySessions";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -270,6 +271,7 @@ function StepProgress({ current, total }: { current: number; total: number }) {
 export default function MeditationScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { logBodyScanSession } = useActivitySessions();
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -286,6 +288,9 @@ export default function MeditationScreen() {
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const liveCountdownRef = useRef(STEPS[0].duration);
   const pausedRemainingRef = useRef<number | null>(null);
+  const sessionSecsRef = useRef(0);
+  const sessionStartedRef = useRef(false);
+  const sessionLoggedRef = useRef(false);
 
   const pulseAnim = useSharedValue(1);
 
@@ -305,6 +310,8 @@ export default function MeditationScreen() {
       setIsRunning(false);
       isRunningRef.current = false;
       clearTimers();
+      sessionLoggedRef.current = true;
+      logBodyScanSession(STEPS.length, STEPS.length, sessionSecsRef.current, true);
       return;
     }
     stepIdxRef.current = idx;
@@ -339,6 +346,7 @@ export default function MeditationScreen() {
       cancelAnimation(pulseAnim);
     } else {
       isRunningRef.current = true;
+      sessionStartedRef.current = true;
       setIsRunning(true);
       pulseAnim.value = withRepeat(
         withSequence(
@@ -348,10 +356,12 @@ export default function MeditationScreen() {
         -1,
         true,
       );
-      sessionRef.current = setInterval(
-        () => setSessionSecs((s) => s + 1),
-        1000,
-      );
+      sessionRef.current = setInterval(() => {
+        setSessionSecs((s) => {
+          sessionSecsRef.current = s + 1;
+          return s + 1;
+        });
+      }, 1000);
       const remaining = pausedRemainingRef.current;
       pausedRemainingRef.current = null;
       goToStep(stepIdxRef.current, remaining ?? undefined);
@@ -362,8 +372,12 @@ export default function MeditationScreen() {
     return () => {
       clearTimers();
       cancelAnimation(pulseAnim);
+      if (sessionStartedRef.current && !sessionLoggedRef.current) {
+        sessionLoggedRef.current = true;
+        logBodyScanSession(stepIdxRef.current, STEPS.length, sessionSecsRef.current, false);
+      }
     };
-  }, []);
+  }, [logBodyScanSession]);
 
   const pulseStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pulseAnim.value }],
@@ -438,6 +452,10 @@ export default function MeditationScreen() {
           <TouchableOpacity
             onPress={() => {
               clearTimers();
+              if (sessionStartedRef.current && !sessionLoggedRef.current) {
+                sessionLoggedRef.current = true;
+                logBodyScanSession(stepIdxRef.current, STEPS.length, sessionSecsRef.current, false);
+              }
               router.back();
             }}
             style={styles.topBarBtn}

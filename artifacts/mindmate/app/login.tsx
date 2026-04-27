@@ -11,7 +11,7 @@ import {
   Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Feather, AntDesign } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   FadeInDown,
@@ -21,9 +21,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { router } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
-const AUTH_KEY = "mindmate_logged_in";
+import { supabase } from "@/lib/supabase";
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
@@ -41,12 +39,13 @@ export default function LoginScreen() {
       return;
     }
     setLoading(true);
-    // Simulate login — replace with real auth logic
-    setTimeout(async () => {
-      await AsyncStorage.setItem(AUTH_KEY, "true"); // ✅ save login state
-      setLoading(false);
-      router.replace("/(tabs)");
-    }, 1200);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setLoading(false);
+    if (error) {
+      Alert.alert("Sign In Failed", error.message);
+      return;
+    }
+    router.replace("/(tabs)");
   };
 
   return (
@@ -182,20 +181,13 @@ export default function LoginScreen() {
                 <Text style={styles.socialIcon}>G</Text>
                 <Text style={styles.socialLabel}>Google</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.socialBtn}
-                onPress={() => {}}
-              >
-                <AntDesign name="apple1" size={16} color="#fff" />
-                <Text style={styles.socialLabel}>Apple</Text>
-              </TouchableOpacity>
             </View>
           </Animated.View>
 
           {/* Sign up */}
           <Animated.View entering={FadeInUp.delay(200)} style={styles.signupRow}>
             <Text style={styles.signupText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => {}}>
+            <TouchableOpacity onPress={() => router.push("/signup")}>
               <Text style={styles.signupLink}>Sign Up</Text>
             </TouchableOpacity>
           </Animated.View>

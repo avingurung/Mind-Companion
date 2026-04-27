@@ -26,6 +26,7 @@ import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
+import { useActivitySessions } from "@/hooks/useActivitySessions";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -97,6 +98,12 @@ const PHASE_COLORS: Record<string, [string, string]> = {
   Exhale: ["#4F46E5", "#6C63FF"],
 };
 
+const BREATHING_VARIANT: Record<string, string> = {
+  "478": "4-7-8",
+  box:   "box",
+  calm:  "deep_calm",
+};
+
 const PHASE_HINTS: Record<string, string> = {
   Inhale: "Breathe in slowly through nose",
   Hold: "Hold gently, stay still",
@@ -112,6 +119,7 @@ function formatTime(seconds: number) {
 export default function BreathingScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { logBreathingSession } = useActivitySessions();
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -130,6 +138,7 @@ export default function BreathingScreen() {
 
   const phaseIdxRef = useRef(0);
   const exerciseIdxRef = useRef(0);
+  const sessionSecsRef = useRef(0);
   const isRunningRef = useRef(false);
   const phaseStartRef = useRef(0);
   const pausedElapsedRef = useRef(0);
@@ -138,6 +147,8 @@ export default function BreathingScreen() {
     null,
   );
   const tickIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const sessionStartedRef = useRef(false);
+  const sessionLoggedRef = useRef(false);
 
   const circleScale = useSharedValue(0.52);
   const ringProgress = useSharedValue(0);
@@ -240,11 +251,15 @@ export default function BreathingScreen() {
       if (tickIntervalRef.current) clearInterval(tickIntervalRef.current);
     } else {
       isRunningRef.current = true;
+      sessionStartedRef.current = true;
       setIsRunning(true);
       startGlowPulse();
       if (sessionIntervalRef.current) clearInterval(sessionIntervalRef.current);
       sessionIntervalRef.current = setInterval(() => {
-        setSessionSecs((s) => s + 1);
+        setSessionSecs((s) => {
+          sessionSecsRef.current = s + 1;
+          return s + 1;
+        });
       }, 1000);
       startTickInterval();
       startPhase(phaseIdxRef.current, pausedElapsedRef.current);
@@ -259,8 +274,11 @@ export default function BreathingScreen() {
     cancelAnimation(circleScale);
     cancelAnimation(ringProgress);
     stopGlowPulse();
+    const variant = BREATHING_VARIANT[EXERCISES[exerciseIdxRef.current].id] ?? EXERCISES[exerciseIdxRef.current].id;
+    sessionLoggedRef.current = true;
+    logBreathingSession(variant, sessionSecsRef.current, false);
     router.back();
-  }, [stopGlowPulse]);
+  }, [stopGlowPulse, logBreathingSession]);
 
   const handleSelectExercise = useCallback(
     (idx: number) => {
@@ -276,6 +294,7 @@ export default function BreathingScreen() {
       exerciseIdxRef.current = idx;
       phaseIdxRef.current = 0;
       pausedElapsedRef.current = 0;
+      sessionSecsRef.current = 0;
       setExerciseIdx(idx);
       setPhaseIdx(0);
       setSessionSecs(0);
@@ -299,8 +318,13 @@ export default function BreathingScreen() {
       if (tickIntervalRef.current) clearInterval(tickIntervalRef.current);
       cancelAnimation(circleScale);
       cancelAnimation(ringProgress);
+      if (sessionStartedRef.current && !sessionLoggedRef.current) {
+        sessionLoggedRef.current = true;
+        const variant = BREATHING_VARIANT[EXERCISES[exerciseIdxRef.current].id] ?? EXERCISES[exerciseIdxRef.current].id;
+        logBreathingSession(variant, sessionSecsRef.current, false);
+      }
     };
-  }, []);
+  }, [logBreathingSession]);
 
   const phaseLabel =
     isRunning || pausedElapsedRef.current > 0 ? phase.name : "Ready";

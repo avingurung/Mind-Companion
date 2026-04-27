@@ -8,7 +8,6 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MoodProvider } from "@/context/MoodContext";
-
 SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
@@ -27,6 +26,7 @@ function RootLayoutNav() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="login"        options={{ animation: "fade" }} />
+      <Stack.Screen name="signup"       options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="welcome"      options={{ animation: "fade" }} />
       <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
       <Stack.Screen name="edit-profile" options={{ animation: "slide_from_right" }} />
