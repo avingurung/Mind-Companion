@@ -7,15 +7,14 @@ import {
   TouchableOpacity,
   Platform,
   Alert,
+  ActivityIndicator,
   Dimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import Animated, {
   FadeInDown,
-  FadeInUp,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
@@ -24,21 +23,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
+import { useSleepLogs, trimTime } from "@/hooks/useSleepLogs";
+import { useSleepGoal } from "@/hooks/useSleepGoal";
+import type { SleepLog } from "@/types/database";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-
-interface SleepEntry {
-  id: string;
-  date: string;
-  hours: number;
-  quality: number;
-  bedtime: string;
-  wakeTime: string;
-  note: string;
-}
-
-const STORAGE_KEY = "mindmate_sleep_entries";
-const GOAL_KEY    = "mindmate_sleep_goal";
 
 const QUALITY = [
   { v: 1, emoji: "😫", label: "Terrible", color: "#EF4444" },
@@ -63,8 +52,9 @@ function barColor(h: number, goal: number) {
   return "#F97316";
 }
 
-function formatDate(iso: string) {
-  const d     = new Date(iso);
+// log_date is "YYYY-MM-DD" — parse as local midnight to avoid UTC offset shifting the day.
+function formatDate(dateStr: string) {
+  const d     = new Date(dateStr + "T00:00:00");
   const today = new Date();
   const yest  = new Date(); yest.setDate(yest.getDate() - 1);
   if (d.toDateString() === today.toDateString()) return "Today";
@@ -110,11 +100,12 @@ function HScroller<T extends string | number>({
 }
 
 // ─── Animated bar ─────────────────────────────────────────────────────────────
-function SleepBar({ entry, maxH, goalNum, index }: { entry: SleepEntry; maxH: number; goalNum: number; index: number }) {
-  const colors  = useColors();
-  const barH    = Math.max(8, (entry.hours / maxH) * 120);
-  const bc      = barColor(entry.hours, goalNum);
-  const day     = new Date(entry.date).toLocaleDateString("en-US", { weekday: "short" }).slice(0, 2);
+function SleepBar({ entry, maxH, goalNum, index }: { entry: SleepLog; maxH: number; goalNum: number; index: number }) {
+  const colors = useColors();
+  const hours  = Number(entry.duration_hours);
+  const barH   = Math.max(8, (hours / maxH) * 120);
+  const bc     = barColor(hours, goalNum);
+  const day    = new Date(entry.log_date + "T00:00:00").toLocaleDateString("en-US", { weekday: "short" }).slice(0, 2);
   const heightAnim = useSharedValue(0);
 
   useEffect(() => {
@@ -125,7 +116,7 @@ function SleepBar({ entry, maxH, goalNum, index }: { entry: SleepEntry; maxH: nu
 
   return (
     <View style={styles.barCol}>
-      <Text style={[styles.barValue, { color: bc }]}>{entry.hours}h</Text>
+      <Text style={[styles.barValue, { color: bc }]}>{hours}h</Text>
       <View style={[styles.barTrack, { backgroundColor: colors.border + "60" }]}>
         <Animated.View style={[barStyle, styles.bar, { backgroundColor: bc }]} />
       </View>
@@ -134,52 +125,74 @@ function SleepBar({ entry, maxH, goalNum, index }: { entry: SleepEntry; maxH: nu
   );
 }
 
+// ─── Main screen ──────────────────────────────────────────────────────────────
 export default function SleepScreen() {
   const colors        = useColors();
   const insets        = useSafeAreaInsets();
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : 0;
 
-  const [goal,     setGoal]     = useState("8h");
+  const sleep = useSleepLogs();
+  const goal  = useSleepGoal();
+
   const [hours,    setHours]    = useState(7.5);
   const [quality,  setQuality]  = useState(3);
   const [bedtime,  setBedtime]  = useState("23:00");
   const [wakeTime, setWakeTime] = useState("06:30");
-  const [entries,  setEntries]  = useState<SleepEntry[]>([]);
   const [saving,   setSaving]   = useState(false);
   const [saved,    setSaved]    = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      const [g, raw] = await Promise.all([AsyncStorage.getItem(GOAL_KEY), AsyncStorage.getItem(STORAGE_KEY)]);
-      if (g)   setGoal(g);
-      if (raw) setEntries(JSON.parse(raw));
-    })();
-  }, []);
+  const goalNum   = goal.goalHours;
+  const avgSleep  = sleep.getAverageSleep();
+  const bestNight = sleep.getBestNight();
+  const last7     = sleep.logs.slice(0, 7).reverse();
+  const maxBar    = Math.max(goalNum + 1, ...(last7.length ? last7.map((e) => Number(e.duration_hours)) : [0]));
 
-  const saveGoal = useCallback(async (g: string) => {
-    setGoal(g);
-    await AsyncStorage.setItem(GOAL_KEY, g);
-  }, []);
-
-  const logSleep = useCallback(async () => {
+  const handleLogSleep = useCallback(async () => {
     setSaving(true);
-    const entry: SleepEntry = { id: Date.now().toString(), date: new Date().toISOString(), hours, quality, bedtime, wakeTime, note: "" };
-    const updated = [entry, ...entries].slice(0, 30);
-    setEntries(updated);
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    const result = await sleep.logSleep({
+      durationHours: hours,
+      bedtime,
+      wakeUpTime:    wakeTime,
+      quality,
+    });
     setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-  }, [hours, quality, bedtime, wakeTime, entries]);
 
-  const goalNum   = parseInt(goal);
-  const avgSleep  = entries.length ? +(entries.reduce((s, e) => s + e.hours, 0) / entries.length).toFixed(1) : null;
-  const bestSleep = entries.length ? Math.max(...entries.map((e) => e.hours)) : null;
-  const last7     = entries.slice(0, 7).reverse();
-  const maxBar    = Math.max(goalNum + 1, ...(last7.map((e) => e.hours)));
+    if (result) {
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+      return;
+    }
 
-  const selectedQuality = QUALITY.find((q) => q.v === quality)!;
+    // null = duplicate night (unique constraint) — offer to update existing log
+    const todaysLog = sleep.getTodaysLog();
+    if (todaysLog) {
+      Alert.alert(
+        "Already logged tonight",
+        "You have a sleep log for tonight. Update it with these values?",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Update",
+            onPress: async () => {
+              setSaving(true);
+              await sleep.updateLog(todaysLog.id, {
+                durationHours: hours,
+                bedtime,
+                wakeUpTime:    wakeTime,
+                quality,
+              });
+              setSaving(false);
+              setSaved(true);
+              setTimeout(() => setSaved(false), 2000);
+            },
+          },
+        ]
+      );
+    } else if (sleep.error) {
+      Alert.alert("Error", sleep.error);
+    }
+  }, [hours, quality, bedtime, wakeTime, sleep]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -190,7 +203,6 @@ export default function SleepScreen() {
         end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: topPadding + 8 }]}
       >
-        {/* Stars decoration */}
         {["✦","·","✦","·","✦","·","✦"].map((s, i) => (
           <Text key={i} style={[styles.star, { top: 10 + (i * 13) % 70, left: 20 + (i * 53) % (SCREEN_WIDTH - 40), opacity: 0.2 + (i % 3) * 0.15, fontSize: i % 2 === 0 ? 10 : 6 }]}>{s}</Text>
         ))}
@@ -208,226 +220,258 @@ export default function SleepScreen() {
           <View style={{ width: 40 }} />
         </View>
 
-        {/* Stats */}
         <Animated.View entering={FadeInDown.delay(80)} style={styles.statsRow}>
           <View style={styles.statItem}>
-            <Text style={styles.statNum}>{avgSleep ? `${avgSleep}h` : "—"}</Text>
+            <Text style={styles.statNum}>{avgSleep != null ? `${avgSleep}h` : "—"}</Text>
             <Text style={styles.statLabel}>Avg sleep</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statNum}>{goal}</Text>
+            <Text style={styles.statNum}>{goal.loading ? "—" : `${goalNum}h`}</Text>
             <Text style={styles.statLabel}>Goal</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statNum}>{bestSleep ? `${bestSleep}h` : "—"}</Text>
+            <Text style={styles.statNum}>{bestNight ? `${bestNight.duration}h` : "—"}</Text>
             <Text style={styles.statLabel}>Best night</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statNum}>{entries.length}</Text>
+            <Text style={styles.statNum}>{sleep.getLoggedCount()}</Text>
             <Text style={styles.statLabel}>Logged</Text>
           </View>
         </Animated.View>
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: bottomPadding + 100 }]} showsVerticalScrollIndicator={false}>
+      {/* Loading */}
+      {sleep.loading && (
+        <View style={styles.centerState}>
+          <ActivityIndicator size="large" color="#6C63FF" />
+        </View>
+      )}
 
-        {/* Sleep goal */}
-        <Animated.View entering={FadeInDown.delay(0)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.cardHeader}>
-            <LinearGradient colors={["#6C63FF25", "#6C63FF10"]} style={styles.cardIcon}>
-              <Feather name="target" size={16} color="#6C63FF" />
-            </LinearGradient>
-            <View>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Sleep Goal</Text>
-              <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>How many hours do you aim for?</Text>
-            </View>
-          </View>
-          <View style={styles.goalChips}>
-            {SLEEP_GOALS.map((g) => (
-              <TouchableOpacity
-                key={g}
-                onPress={() => saveGoal(g)}
-                style={[styles.goalChip, goal === g ? { backgroundColor: "#6C63FF", borderColor: "#6C63FF" } : { backgroundColor: colors.background, borderColor: colors.border }]}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.goalChipNum, { color: goal === g ? "#fff" : colors.foreground }]}>{g}</Text>
-                {goal === g && <Text style={styles.goalChipSub}>current</Text>}
-              </TouchableOpacity>
-            ))}
-          </View>
-        </Animated.View>
-
-        {/* Log tonight */}
-        <Animated.View entering={FadeInDown.delay(60)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.cardHeader}>
-            <LinearGradient colors={["#A78BFA25", "#A78BFA10"]} style={styles.cardIcon}>
-              <Feather name="moon" size={16} color="#A78BFA" />
-            </LinearGradient>
-            <View>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Log Tonight's Sleep</Text>
-              <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>How did you sleep?</Text>
-            </View>
-          </View>
-
-          {/* Duration display */}
-          <View style={[styles.durationDisplay, { backgroundColor: colors.background, borderColor: colors.border }]}>
-            <Text style={styles.durationNum}>{hours}h</Text>
-            <Text style={[styles.durationLabel, { color: colors.mutedForeground }]}>
-              {hours >= goalNum ? "✅ Met your goal!" : `${(goalNum - hours).toFixed(1)}h below goal`}
-            </Text>
-          </View>
-
-          <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Duration</Text>
-          <HScroller items={HOURS_OPTIONS} value={hours} onChange={setHours} renderLabel={(h) => `${h}h`} />
-
-          <View style={styles.timeGrid}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Bedtime</Text>
-              <HScroller items={BEDTIMES} value={bedtime} onChange={setBedtime} activeColor="#4F46E5" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Wake up</Text>
-              <HScroller items={WAKETIMES} value={wakeTime} onChange={setWakeTime} activeColor="#22C55E" />
-            </View>
-          </View>
-
-          <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Sleep quality</Text>
-          <View style={styles.qualityRow}>
-            {QUALITY.map((q) => (
-              <TouchableOpacity
-                key={q.v}
-                onPress={() => { setQuality(q.v); }}
-                style={[
-                  styles.qualityBtn,
-                  quality === q.v
-                    ? { backgroundColor: q.color + "20", borderColor: q.color, borderWidth: 1.5 }
-                    : { backgroundColor: colors.background, borderColor: colors.border, borderWidth: 0.5 },
-                ]}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.qualityEmoji}>{q.emoji}</Text>
-                <Text style={[styles.qualityLabel, { color: quality === q.v ? q.color : colors.mutedForeground }]}>{q.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Save button */}
-          <TouchableOpacity onPress={logSleep} activeOpacity={0.88} style={styles.saveBtnWrapper}>
-            <LinearGradient
-              colors={saved ? ["#22C55E", "#16A34A"] : ["#4F46E5", "#6C63FF"]}
-              start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-              style={styles.saveBtn}
-            >
-              <Feather name={saved ? "check" : saving ? "loader" : "moon"} size={18} color="#fff" />
-              <Text style={styles.saveBtnText}>{saved ? "Sleep logged!" : "Log Sleep"}</Text>
-            </LinearGradient>
+      {/* Error */}
+      {!sleep.loading && sleep.error && (
+        <View style={styles.centerState}>
+          <Text style={{ fontSize: 40 }}>😴</Text>
+          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Couldn't load sleep data</Text>
+          <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>{sleep.error}</Text>
+          <TouchableOpacity onPress={sleep.refetch} style={styles.retryBtn} activeOpacity={0.88}>
+            <Feather name="refresh-cw" size={14} color="#fff" />
+            <Text style={styles.retryBtnText}>Retry</Text>
           </TouchableOpacity>
-        </Animated.View>
+        </View>
+      )}
 
-        {/* 7-day chart */}
-        {last7.length > 0 && (
-          <Animated.View entering={FadeInDown.delay(120)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.cardHeader}>
-              <LinearGradient colors={["#7C3AED25", "#7C3AED10"]} style={styles.cardIcon}>
-                <Feather name="bar-chart-2" size={16} color="#7C3AED" />
-              </LinearGradient>
-              <View>
-                <Text style={[styles.cardTitle, { color: colors.foreground }]}>Last 7 Nights</Text>
-                <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{last7.filter((e) => e.hours >= goalNum).length}/{last7.length} nights met goal</Text>
-              </View>
-            </View>
+      {!sleep.loading && !sleep.error && (
+        <ScrollView contentContainerStyle={[styles.body, { paddingBottom: bottomPadding + 100 }]} showsVerticalScrollIndicator={false}>
 
-            <View style={styles.chart}>
-              {/* Goal line */}
-              <View style={[styles.goalLine, { bottom: (goalNum / maxBar) * 120 + 22, borderColor: "#6C63FF50" }]}>
-                <Text style={styles.goalLineLabel}>Goal {goal}</Text>
-              </View>
-              {last7.map((e, i) => <SleepBar key={e.id} entry={e} maxH={maxBar} goalNum={goalNum} index={i} />)}
-            </View>
-
-            <View style={styles.legend}>
-              {[["#6C63FF","Met goal"],["#A78BFA","Almost"],["#F97316","Below"]].map(([c,l]) => (
-                <View key={l} style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: c }]} />
-                  <Text style={[styles.legendLabel, { color: colors.mutedForeground }]}>{l}</Text>
-                </View>
-              ))}
-            </View>
-          </Animated.View>
-        )}
-
-        {/* Sleep tips */}
-        <Animated.View entering={FadeInDown.delay(180)}>
-          <LinearGradient colors={["#1A1040", "#2D1B69"]} style={styles.tipsCard}>
-            <View style={styles.tipsHeader}>
-              <Text style={{ fontSize: 20 }}>💡</Text>
-              <Text style={styles.tipsTitle}>Better sleep tips</Text>
-            </View>
-            {[
-              { icon: "sun",        tip: "Get sunlight within 1 hour of waking up" },
-              { icon: "smartphone", tip: "No screens 30 minutes before bed" },
-              { icon: "thermometer",tip: "Keep your room cool (65-68°F / 18-20°C)" },
-              { icon: "coffee",     tip: "Stop caffeine 8 hours before bedtime" },
-            ].map((item, i) => (
-              <View key={i} style={styles.tipRow}>
-                <View style={styles.tipIcon}>
-                  <Feather name={item.icon as any} size={13} color="#A78BFA" />
-                </View>
-                <Text style={styles.tipText}>{item.tip}</Text>
-              </View>
-            ))}
-          </LinearGradient>
-        </Animated.View>
-
-        {/* History */}
-        {entries.length > 0 && (
-          <Animated.View entering={FadeInDown.delay(240)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          {/* Sleep goal */}
+          <Animated.View entering={FadeInDown.delay(0)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.cardHeader}>
               <LinearGradient colors={["#6C63FF25", "#6C63FF10"]} style={styles.cardIcon}>
-                <Feather name="list" size={16} color="#6C63FF" />
+                <Feather name="target" size={16} color="#6C63FF" />
               </LinearGradient>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.cardTitle, { color: colors.foreground }]}>History</Text>
-                <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{entries.length} nights logged</Text>
+              <View>
+                <Text style={[styles.cardTitle, { color: colors.foreground }]}>Sleep Goal</Text>
+                <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>How many hours do you aim for?</Text>
+              </View>
+            </View>
+            <View style={styles.goalChips}>
+              {SLEEP_GOALS.map((g) => {
+                const gNum   = parseInt(g);
+                const active = goalNum === gNum;
+                return (
+                  <TouchableOpacity
+                    key={g}
+                    onPress={() => goal.setGoal(gNum)}
+                    style={[styles.goalChip, active ? { backgroundColor: "#6C63FF", borderColor: "#6C63FF" } : { backgroundColor: colors.background, borderColor: colors.border }]}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.goalChipNum, { color: active ? "#fff" : colors.foreground }]}>{g}</Text>
+                    {active && <Text style={styles.goalChipSub}>current</Text>}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </Animated.View>
+
+          {/* Log tonight */}
+          <Animated.View entering={FadeInDown.delay(60)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.cardHeader}>
+              <LinearGradient colors={["#A78BFA25", "#A78BFA10"]} style={styles.cardIcon}>
+                <Feather name="moon" size={16} color="#A78BFA" />
+              </LinearGradient>
+              <View>
+                <Text style={[styles.cardTitle, { color: colors.foreground }]}>Log Tonight's Sleep</Text>
+                <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>How did you sleep?</Text>
               </View>
             </View>
 
-            {entries.slice(0, 10).map((e, i) => {
-              const q    = QUALITY.find((x) => x.v === e.quality)!;
-              const last = i === Math.min(9, entries.length - 1);
-              return (
-                <View key={e.id} style={[styles.historyRow, !last && { borderBottomWidth: 0.5, borderBottomColor: colors.border }]}>
-                  <LinearGradient colors={[qualityColor(e.quality) + "25", qualityColor(e.quality) + "10"]} style={styles.historyIcon}>
-                    <Text style={{ fontSize: 20 }}>{q.emoji}</Text>
-                  </LinearGradient>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.historyDate, { color: colors.foreground }]}>{formatDate(e.date)}</Text>
-                    <Text style={[styles.historySub, { color: colors.mutedForeground }]}>{e.bedtime} → {e.wakeTime}</Text>
+            <View style={[styles.durationDisplay, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              <Text style={styles.durationNum}>{hours}h</Text>
+              <Text style={[styles.durationLabel, { color: colors.mutedForeground }]}>
+                {hours >= goalNum ? "✅ Met your goal!" : `${(goalNum - hours).toFixed(1)}h below goal`}
+              </Text>
+            </View>
+
+            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Duration</Text>
+            <HScroller items={HOURS_OPTIONS} value={hours} onChange={setHours} renderLabel={(h) => `${h}h`} />
+
+            <View style={styles.timeGrid}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Bedtime</Text>
+                <HScroller items={BEDTIMES} value={bedtime} onChange={setBedtime} activeColor="#4F46E5" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Wake up</Text>
+                <HScroller items={WAKETIMES} value={wakeTime} onChange={setWakeTime} activeColor="#22C55E" />
+              </View>
+            </View>
+
+            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Sleep quality</Text>
+            <View style={styles.qualityRow}>
+              {QUALITY.map((q) => (
+                <TouchableOpacity
+                  key={q.v}
+                  onPress={() => { setQuality(q.v); }}
+                  style={[
+                    styles.qualityBtn,
+                    quality === q.v
+                      ? { backgroundColor: q.color + "20", borderColor: q.color, borderWidth: 1.5 }
+                      : { backgroundColor: colors.background, borderColor: colors.border, borderWidth: 0.5 },
+                  ]}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.qualityEmoji}>{q.emoji}</Text>
+                  <Text style={[styles.qualityLabel, { color: quality === q.v ? q.color : colors.mutedForeground }]}>{q.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <TouchableOpacity onPress={handleLogSleep} disabled={saving} activeOpacity={0.88} style={styles.saveBtnWrapper}>
+              <LinearGradient
+                colors={saved ? ["#22C55E", "#16A34A"] : ["#4F46E5", "#6C63FF"]}
+                start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                style={styles.saveBtn}
+              >
+                {saving ? (
+                  <ActivityIndicator color="#fff" size="small" />
+                ) : (
+                  <>
+                    <Feather name={saved ? "check" : "moon"} size={18} color="#fff" />
+                    <Text style={styles.saveBtnText}>{saved ? "Sleep logged!" : "Log Sleep"}</Text>
+                  </>
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+          </Animated.View>
+
+          {/* 7-day chart */}
+          {last7.length > 0 && (
+            <Animated.View entering={FadeInDown.delay(120)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={styles.cardHeader}>
+                <LinearGradient colors={["#7C3AED25", "#7C3AED10"]} style={styles.cardIcon}>
+                  <Feather name="bar-chart-2" size={16} color="#7C3AED" />
+                </LinearGradient>
+                <View>
+                  <Text style={[styles.cardTitle, { color: colors.foreground }]}>Last 7 Nights</Text>
+                  <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
+                    {last7.filter((e) => Number(e.duration_hours) >= goalNum).length}/{last7.length} nights met goal
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.chart}>
+                <View style={[styles.goalLine, { bottom: (goalNum / maxBar) * 120 + 22, borderColor: "#6C63FF50" }]}>
+                  <Text style={styles.goalLineLabel}>Goal {goalNum}h</Text>
+                </View>
+                {last7.map((e, i) => <SleepBar key={e.id} entry={e} maxH={maxBar} goalNum={goalNum} index={i} />)}
+              </View>
+
+              <View style={styles.legend}>
+                {[["#6C63FF","Met goal"],["#A78BFA","Almost"],["#F97316","Below"]].map(([c,l]) => (
+                  <View key={l} style={styles.legendItem}>
+                    <View style={[styles.legendDot, { backgroundColor: c }]} />
+                    <Text style={[styles.legendLabel, { color: colors.mutedForeground }]}>{l}</Text>
                   </View>
-                  <View style={{ alignItems: "flex-end", gap: 3 }}>
-                    <Text style={[styles.historyHours, { color: barColor(e.hours, goalNum) }]}>{e.hours}h</Text>
-                    <View style={[styles.qualityBadge, { backgroundColor: q.color + "18" }]}>
-                      <Text style={[styles.qualityBadgeText, { color: q.color }]}>{q.label}</Text>
+                ))}
+              </View>
+            </Animated.View>
+          )}
+
+          {/* Sleep tips */}
+          <Animated.View entering={FadeInDown.delay(180)}>
+            <LinearGradient colors={["#1A1040", "#2D1B69"]} style={styles.tipsCard}>
+              <View style={styles.tipsHeader}>
+                <Text style={{ fontSize: 20 }}>💡</Text>
+                <Text style={styles.tipsTitle}>Better sleep tips</Text>
+              </View>
+              {[
+                { icon: "sun",         tip: "Get sunlight within 1 hour of waking up" },
+                { icon: "smartphone",  tip: "No screens 30 minutes before bed" },
+                { icon: "thermometer", tip: "Keep your room cool (65-68°F / 18-20°C)" },
+                { icon: "coffee",      tip: "Stop caffeine 8 hours before bedtime" },
+              ].map((item, i) => (
+                <View key={i} style={styles.tipRow}>
+                  <View style={styles.tipIcon}>
+                    <Feather name={item.icon as any} size={13} color="#A78BFA" />
+                  </View>
+                  <Text style={styles.tipText}>{item.tip}</Text>
+                </View>
+              ))}
+            </LinearGradient>
+          </Animated.View>
+
+          {/* History */}
+          {sleep.logs.length > 0 && (
+            <Animated.View entering={FadeInDown.delay(240)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={styles.cardHeader}>
+                <LinearGradient colors={["#6C63FF25", "#6C63FF10"]} style={styles.cardIcon}>
+                  <Feather name="list" size={16} color="#6C63FF" />
+                </LinearGradient>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.cardTitle, { color: colors.foreground }]}>History</Text>
+                  <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{sleep.logs.length} nights logged</Text>
+                </View>
+              </View>
+
+              {sleep.logs.slice(0, 10).map((e, i) => {
+                const q    = QUALITY.find((x) => x.v === e.quality)!;
+                const last = i === Math.min(9, sleep.logs.length - 1);
+                const hrs  = Number(e.duration_hours);
+                return (
+                  <View key={e.id} style={[styles.historyRow, !last && { borderBottomWidth: 0.5, borderBottomColor: colors.border }]}>
+                    <LinearGradient colors={[qualityColor(e.quality) + "25", qualityColor(e.quality) + "10"]} style={styles.historyIcon}>
+                      <Text style={{ fontSize: 20 }}>{q.emoji}</Text>
+                    </LinearGradient>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.historyDate, { color: colors.foreground }]}>{formatDate(e.log_date)}</Text>
+                      <Text style={[styles.historySub, { color: colors.mutedForeground }]}>{trimTime(e.bedtime)} → {trimTime(e.wake_up_time)}</Text>
+                    </View>
+                    <View style={{ alignItems: "flex-end", gap: 3 }}>
+                      <Text style={[styles.historyHours, { color: barColor(hrs, goalNum) }]}>{hrs}h</Text>
+                      <View style={[styles.qualityBadge, { backgroundColor: q.color + "18" }]}>
+                        <Text style={[styles.qualityBadgeText, { color: q.color }]}>{q.label}</Text>
+                      </View>
                     </View>
                   </View>
-                </View>
-              );
-            })}
-          </Animated.View>
-        )}
+                );
+              })}
+            </Animated.View>
+          )}
 
-        {entries.length === 0 && (
-          <Animated.View entering={FadeInDown.delay(180)} style={[styles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
-            <Text style={styles.emptyEmoji}>🌙</Text>
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No sleep logged yet</Text>
-            <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>Log your first night above to start tracking your sleep patterns.</Text>
-          </Animated.View>
-        )}
+          {/* Empty state */}
+          {sleep.logs.length === 0 && (
+            <Animated.View entering={FadeInDown.delay(180)} style={[styles.emptyCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
+              <Text style={styles.emptyEmoji}>🌙</Text>
+              <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No sleep logged yet</Text>
+              <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>Log your first night above to start tracking your sleep patterns.</Text>
+            </Animated.View>
+          )}
 
-      </ScrollView>
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -447,6 +491,9 @@ const styles = StyleSheet.create({
   statLabel: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontWeight: "500" },
   statDivider: { width: 0.5, height: 32, backgroundColor: "rgba(255,255,255,0.2)" },
   body: { padding: 16, gap: 12 },
+  centerState: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 },
+  retryBtn: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 20, backgroundColor: "#6C63FF", marginTop: 8 },
+  retryBtnText: { color: "#fff", fontSize: 14, fontWeight: "700" },
   card: { borderRadius: 22, borderWidth: 0.5, padding: 18, gap: 14 },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
   cardIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },

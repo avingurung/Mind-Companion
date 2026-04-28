@@ -7,23 +7,26 @@ export type Database = {
     Tables: {
       profiles: {
         Row: {
-          id:           string
-          display_name: string | null
-          avatar_url:   string | null
-          created_at:   string
-          updated_at:   string
+          id:               string
+          display_name:     string | null
+          avatar_url:       string | null
+          sleep_goal_hours: number
+          created_at:       string
+          updated_at:       string
         }
         Insert: {
-          id:            string
-          display_name?: string | null
-          avatar_url?:   string | null
-          created_at?:   string
-          updated_at?:   string
+          id:                string
+          display_name?:     string | null
+          avatar_url?:       string | null
+          sleep_goal_hours?: number
+          created_at?:       string
+          updated_at?:       string
         }
         Update: {
-          display_name?: string | null
-          avatar_url?:   string | null
-          updated_at?:   string
+          display_name?:     string | null
+          avatar_url?:       string | null
+          sleep_goal_hours?: number
+          updated_at?:       string
         }
         Relationships: []
       }
@@ -131,6 +134,44 @@ export type Database = {
         }
         Relationships: []
       }
+      sleep_logs: {
+        Row: {
+          id:             string
+          user_id:        string
+          log_date:       string   // 'YYYY-MM-DD'
+          duration_hours: number
+          bedtime:        string   // 'HH:MM:SS' — trim to 'HH:MM' for display
+          wake_up_time:   string   // 'HH:MM:SS' — trim to 'HH:MM' for display
+          quality:        number
+          goal_hours:     number
+          met_goal:       boolean
+          note:           string
+          created_at:     string
+        }
+        Insert: {
+          id?:             string
+          user_id:         string
+          log_date?:       string
+          duration_hours:  number
+          bedtime:         string
+          wake_up_time:    string
+          quality:         number
+          goal_hours:      number
+          met_goal:        boolean
+          note?:           string
+          created_at?:     string
+        }
+        Update: {
+          duration_hours?: number
+          bedtime?:        string
+          wake_up_time?:   string
+          quality?:        number
+          goal_hours?:     number
+          met_goal?:       boolean
+          note?:           string
+        }
+        Relationships: []
+      }
       activity_sessions: {
         Row: {
           id:               string
@@ -188,5 +229,6 @@ export type MoodCheckin     = Tables<'mood_checkins'>
 export type JournalEntry    = Tables<'journal_entries'>
 export type GratitudeEntry  = Tables<'gratitude_entries'>
 export type ChatMessage     = Tables<'chat_messages'>
+export type SleepLog        = Tables<'sleep_logs'>
 export type ActivitySession = Tables<'activity_sessions'>
 export type ActivityType    = ActivitySession['activity_type']
