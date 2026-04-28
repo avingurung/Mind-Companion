@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -19,22 +19,12 @@ import Animated, {
   FadeInDown,
   FadeInRight,
 } from "react-native-reanimated";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
-import { useMoodStore, MoodEntry } from "@/context/MoodContext";
-
-function calcStreak(history: MoodEntry[]): number {
-  if (history.length === 0) return 0;
-  const checkedDays = new Set(history.map((e) => new Date(e.date).toDateString()));
-  let streak = 0;
-  const cursor = new Date();
-  while (checkedDays.has(cursor.toDateString())) {
-    streak++;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
-}
+import { useProfile } from "@/hooks/useProfile";
+import { useMoodCheckins } from "@/hooks/useMoodCheckins";
+import { useActivityStats } from "@/hooks/useActivityStats";
 
 const { width } = Dimensions.get("window");
 
@@ -54,21 +44,13 @@ const QUICK_ACTIONS = [
 ];
 
 const EXERCISES = [
-  { id: "1", title: "4-7-8 Breathing",       subtitle: "Calm your nervous system", duration: "5 min",  icon: "lungs",        color: "#6C63FF", route: "/breathing",  haptic: true  },
-  { id: "2", title: "Body Scan Meditation",   subtitle: "Release tension head to toe", duration: "10 min", icon: "human",      color: "#A78BFA", route: "/body-scan",  haptic: false },
-  { id: "3", title: "Gratitude Practice",     subtitle: "Shift your perspective",   duration: "3 min",  icon: "heart-outline",color: "#7C3AED", route: "/gratitude",  haptic: false },
-  { id: "4", title: "Progressive Relaxation", subtitle: "Deep muscle relaxation",   duration: "8 min",  icon: "yoga",         color: "#8B5CF6", route: "/relaxation", haptic: true  },
+  { id: "1", title: "4-7-8 Breathing",       subtitle: "Calm your nervous system",    duration: "5 min",  icon: "lungs",         color: "#6C63FF", route: "/breathing"  },
+  { id: "2", title: "Body Scan Meditation",   subtitle: "Release tension head to toe", duration: "10 min", icon: "human",         color: "#A78BFA", route: "/body-scan"  },
+  { id: "3", title: "Gratitude Practice",     subtitle: "Shift your perspective",      duration: "3 min",  icon: "heart-outline", color: "#7C3AED", route: "/gratitude"  },
+  { id: "4", title: "Progressive Relaxation", subtitle: "Deep muscle relaxation",      duration: "8 min",  icon: "yoga",          color: "#8B5CF6", route: "/relaxation" },
 ];
 
-function MoodButton({
-  mood,
-  isSelected,
-  index,
-}: {
-  mood: (typeof MOODS)[0];
-  isSelected: boolean;
-  index: number;
-}) {
+function MoodButton({ mood, isSelected, index }: { mood: (typeof MOODS)[0]; isSelected: boolean; index: number }) {
   const scale = useSharedValue(1);
   const glow  = useSharedValue(0);
 
@@ -82,9 +64,7 @@ function MoodButton({
     }
   }, [isSelected]);
 
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   const handlePress = () => {
     scale.value = withSequence(withTiming(1.1, { duration: 100 }), withTiming(1.08, { duration: 100 }));
@@ -97,8 +77,9 @@ function MoodButton({
         <View
           style={[
             styles.moodButton,
-            isSelected && { backgroundColor: mood.color + "30", borderColor: mood.color, borderWidth: 2 },
-            !isSelected && { backgroundColor: "rgba(255,255,255,0.12)", borderColor: "transparent", borderWidth: 2 },
+            isSelected
+              ? { backgroundColor: mood.color + "30", borderColor: mood.color, borderWidth: 2 }
+              : { backgroundColor: "rgba(255,255,255,0.12)", borderColor: "transparent", borderWidth: 2 },
           ]}
         >
           <Text style={styles.moodEmoji}>{mood.emoji}</Text>
@@ -117,24 +98,14 @@ function QuickActionCard({ action, index }: { action: (typeof QUICK_ACTIONS)[0];
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return (
-    <Animated.View
-      entering={FadeInDown.delay(160 + index * 60)}
-      style={[animatedStyle, styles.quickActionWrapper]}
-    >
+    <Animated.View entering={FadeInDown.delay(200 + index * 60)} style={[animatedStyle, styles.quickActionWrapper]}>
       <TouchableOpacity
         activeOpacity={1}
         onPressIn={() => { scale.value = withTiming(0.93, { duration: 100 }); }}
         onPressOut={() => { scale.value = withTiming(1, { duration: 100 }); }}
-        onPress={() => {
-          router.push(action.route as any);
-        }}
+        onPress={() => { router.push(action.route as any); }}
       >
-        <LinearGradient
-          colors={action.color}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.quickAction}
-        >
+        <LinearGradient colors={action.color} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quickAction}>
           <View style={styles.quickActionTop}>
             <View style={styles.quickActionIconBox}>
               <Feather name={action.icon as any} size={20} color="#fff" />
@@ -159,23 +130,15 @@ function ExerciseCard({ exercise, index }: { exercise: (typeof EXERCISES)[0]; in
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return (
-    <Animated.View
-      entering={FadeInRight.delay(index * 80)}
-      style={[animatedStyle, { marginBottom: 12 }]}
-    >
+    <Animated.View entering={FadeInRight.delay(index * 80)} style={[animatedStyle, { marginBottom: 12 }]}>
       <TouchableOpacity
         activeOpacity={0.85}
         onPressIn={() => { scale.value = withTiming(0.97, { duration: 100 }); }}
         onPressOut={() => { scale.value = withTiming(1, { duration: 100 }); }}
-        onPress={() => {
-          router.push(exercise.route as any);
-        }}
+        onPress={() => { router.push(exercise.route as any); }}
       >
         <View style={[styles.exerciseCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <LinearGradient
-            colors={[exercise.color + "30", exercise.color + "15"]}
-            style={styles.exerciseIconContainer}
-          >
+          <LinearGradient colors={[exercise.color + "30", exercise.color + "15"]} style={styles.exerciseIconContainer}>
             <MaterialCommunityIcons name={exercise.icon as any} size={24} color={exercise.color} />
           </LinearGradient>
           <View style={styles.exerciseInfo}>
@@ -194,8 +157,15 @@ function ExerciseCard({ exercise, index }: { exercise: (typeof EXERCISES)[0]; in
 export default function HomeScreen() {
   const colors  = useColors();
   const insets  = useSafeAreaInsets();
-  const { todayMood, history } = useMoodStore();
-  const streak = useMemo(() => calcStreak(history), [history]);
+
+  const { profile, loading: profileLoading } = useProfile();
+  const moodData = useMoodCheckins();
+  const actStats = useActivityStats();
+
+  // Refetch mood when the home tab regains focus (user may have just checked in).
+  useFocusEffect(
+    useCallback(() => { moodData.refetch(); }, [moodData.refetch])
+  );
 
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : 0;
@@ -208,37 +178,47 @@ export default function HomeScreen() {
   };
 
   const todayDate = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
+    weekday: "long", month: "long", day: "numeric",
   });
 
+  // Today's mood from the most recent check-in logged today.
+  const todayCheckin = moodData.checkins.find(
+    (c) => new Date(c.created_at).toDateString() === new Date().toDateString()
+  );
+  const todayMood = todayCheckin?.mood ?? null;
+
+  const streak     = moodData.getStreak();
+  const weeklyAvg  = moodData.getWeeklyAverage();
+  const displayName = profile?.display_name?.trim() || null;
+
   const selectedMoodData = MOODS.find((m) => m.value === todayMood);
+
+  // Format total mindful minutes as "Xh Ym" when ≥ 60.
+  const totalMins   = actStats.totalMinutes;
+  const minsDisplay = totalMins >= 60
+    ? `${Math.floor(totalMins / 60)}h ${totalMins % 60}m`
+    : `${totalMins}m`;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingTop: topPadding + 16, paddingBottom: bottomPadding + 100 },
-        ]}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: topPadding + 16, paddingBottom: bottomPadding + 100 }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
         <Animated.View entering={FadeInDown.delay(0)} style={styles.header}>
           <View>
             <Text style={[styles.greeting, { color: colors.mutedForeground }]}>{greeting()},</Text>
-            <Text style={[styles.userName, { color: colors.foreground }]}>MindMate User</Text>
+            <Text style={[styles.userName, { color: colors.foreground }]}>
+              {profileLoading ? "..." : (displayName ?? "there")}
+            </Text>
             <Text style={[styles.dateText, { color: colors.mutedForeground }]}>{todayDate}</Text>
           </View>
 
-          {/* ✅ Bell navigates to /notifications */}
           <TouchableOpacity
             style={[styles.notifButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-            onPress={() => {
-              router.push("/notifications");
-            }}
+            onPress={() => { router.push("/notifications"); }}
           >
             <Feather name="bell" size={20} color={colors.primary} />
           </TouchableOpacity>
@@ -280,8 +260,40 @@ export default function HomeScreen() {
           </LinearGradient>
         </Animated.View>
 
+        {/* Weekly Snapshot */}
+        <Animated.View entering={FadeInDown.delay(140)}>
+          <LinearGradient
+            colors={["rgba(108,99,255,0.1)", "rgba(124,58,237,0.05)"]}
+            style={[styles.snapshotCard, { borderColor: "rgba(108,99,255,0.15)" }]}
+          >
+            <View style={styles.snapshotRow}>
+              <View style={styles.snapshotItem}>
+                <Text style={styles.snapshotVal}>{moodData.loading ? "—" : streak}</Text>
+                <Text style={styles.snapshotLabel}>🔥 Streak</Text>
+              </View>
+              <View style={styles.snapshotDivider} />
+              <View style={styles.snapshotItem}>
+                <Text style={styles.snapshotVal}>
+                  {moodData.loading ? "—" : weeklyAvg != null ? weeklyAvg.toFixed(1) : "—"}
+                </Text>
+                <Text style={styles.snapshotLabel}>😊 7-day avg</Text>
+              </View>
+              <View style={styles.snapshotDivider} />
+              <View style={styles.snapshotItem}>
+                <Text style={styles.snapshotVal}>{actStats.loading ? "—" : actStats.totalSessions}</Text>
+                <Text style={styles.snapshotLabel}>⚡ Sessions</Text>
+              </View>
+              <View style={styles.snapshotDivider} />
+              <View style={styles.snapshotItem}>
+                <Text style={styles.snapshotVal}>{actStats.loading ? "—" : minsDisplay}</Text>
+                <Text style={styles.snapshotLabel}>🧘 Mindful</Text>
+              </View>
+            </View>
+          </LinearGradient>
+        </Animated.View>
+
         {/* Quick Actions */}
-        <Animated.View entering={FadeInDown.delay(160)}>
+        <Animated.View entering={FadeInDown.delay(200)}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Quick Actions</Text>
           </View>
@@ -293,8 +305,11 @@ export default function HomeScreen() {
         </View>
 
         {/* Daily Insight */}
-        <Animated.View entering={FadeInDown.delay(340)}>
-          <LinearGradient colors={["rgba(251,191,36,0.09)", "rgba(245,158,11,0.04)"]} style={[styles.insightCard, { borderColor: "rgba(251,191,36,0.14)" }]}>
+        <Animated.View entering={FadeInDown.delay(400)}>
+          <LinearGradient
+            colors={["rgba(251,191,36,0.09)", "rgba(245,158,11,0.04)"]}
+            style={[styles.insightCard, { borderColor: "rgba(251,191,36,0.14)" }]}
+          >
             <View style={styles.insightHeader}>
               <View style={styles.insightTag}>
                 <Feather name="zap" size={12} color="#FCD34D" />
@@ -315,7 +330,7 @@ export default function HomeScreen() {
         </Animated.View>
 
         {/* Recommended Exercises */}
-        <Animated.View entering={FadeInDown.delay(420)}>
+        <Animated.View entering={FadeInDown.delay(480)}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Recommended for You</Text>
             <TouchableOpacity>
@@ -329,16 +344,18 @@ export default function HomeScreen() {
         ))}
 
         {/* Streak Card */}
-        <Animated.View entering={FadeInDown.delay(600)} style={styles.streakCard}>
+        <Animated.View entering={FadeInDown.delay(660)} style={styles.streakCard}>
           <LinearGradient colors={["#1A1040", "#2D1B69"]} style={styles.streakGradient}>
             <View style={styles.streakLeft}>
               <Text style={styles.streakBigFire}>🔥</Text>
               <View>
                 <Text style={styles.streakBigNum}>
-                  {streak > 0 ? `${streak} Day Streak` : "Keep Your Streak!"}
+                  {moodData.loading
+                    ? "..."
+                    : streak > 0 ? `${streak} Day Streak` : "Keep Your Streak!"}
                 </Text>
                 <Text style={styles.streakBigSub}>
-                  {streak === 0
+                  {moodData.loading ? "" : streak === 0
                     ? "Check in daily to build your habit"
                     : streak === 1
                     ? "Great start! Come back tomorrow."
@@ -348,11 +365,7 @@ export default function HomeScreen() {
                 </Text>
               </View>
             </View>
-            <TouchableOpacity
-              onPress={() => router.push("/checkin")}
-              style={styles.streakBtn}
-              activeOpacity={0.8}
-            >
+            <TouchableOpacity onPress={() => router.push("/checkin")} style={styles.streakBtn} activeOpacity={0.8}>
               <Text style={styles.streakBtnText}>Check In</Text>
               <Feather name="arrow-right" size={14} color="#fff" />
             </TouchableOpacity>
@@ -371,8 +384,7 @@ const styles = StyleSheet.create({
   userName: { fontSize: 26, fontWeight: "800", marginBottom: 2, letterSpacing: -0.5 },
   dateText: { fontSize: 13 },
   notifButton: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  notifDot: { position: "absolute", top: 10, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: "#FF4B6E", borderWidth: 1.5, borderColor: "#fff" },
-  moodCard: { borderRadius: 28, padding: 24, marginBottom: 28, overflow: "hidden", borderWidth: 1, borderColor: "rgba(108,99,255,0.18)" },
+  moodCard: { borderRadius: 28, padding: 24, marginBottom: 16, overflow: "hidden", borderWidth: 1, borderColor: "rgba(108,99,255,0.18)" },
   decorCircle1: { position: "absolute", width: 160, height: 160, borderRadius: 80, backgroundColor: "rgba(108,99,255,0.06)", top: -40, right: -30 },
   decorCircle2: { position: "absolute", width: 100, height: 100, borderRadius: 50, backgroundColor: "rgba(108,99,255,0.04)", bottom: -20, left: 40 },
   moodCardBadge: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },
@@ -388,6 +400,12 @@ const styles = StyleSheet.create({
   moodEmoji: { fontSize: 30, marginBottom: 5 },
   moodLabel: { fontSize: 10, fontWeight: "500", color: "rgba(255,255,255,0.8)" },
   moodDot: { position: "absolute", bottom: 4, width: 4, height: 4, borderRadius: 2 },
+  snapshotCard: { borderRadius: 20, marginBottom: 28, padding: 16, borderWidth: 1, overflow: "hidden" },
+  snapshotRow: { flexDirection: "row", alignItems: "center" },
+  snapshotItem: { flex: 1, alignItems: "center", gap: 5 },
+  snapshotVal: { color: "#fff", fontSize: 18, fontWeight: "800", letterSpacing: -0.3 },
+  snapshotLabel: { color: "rgba(255,255,255,0.5)", fontSize: 11, fontWeight: "500" },
+  snapshotDivider: { width: 1, height: 36, backgroundColor: "rgba(255,255,255,0.1)" },
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
   sectionTitle: { fontSize: 19, fontWeight: "800", letterSpacing: -0.3 },
   seeAllText: { fontSize: 14, fontWeight: "600" },
