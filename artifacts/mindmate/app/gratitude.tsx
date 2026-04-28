@@ -115,9 +115,12 @@ export default function GratitudeScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: "#1A1838" }}>
         <LinearGradient colors={["#1A1838", "#201E42"]} style={StyleSheet.absoluteFill} />
-        <View style={[styles.completedContainer, { paddingTop: topPadding }]}>
-          <Animated.View entering={ZoomIn} style={{ alignItems: "center" }}>
-            <Text style={{ fontSize: 80, marginBottom: 8 }}>🌸</Text>
+        <ScrollView
+          contentContainerStyle={[styles.completedContainer, { paddingTop: topPadding + 24, paddingBottom: bottomPadding + 32 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          <Animated.View entering={ZoomIn}>
+            <Text style={{ fontSize: 80, marginBottom: 8, textAlign: "center" }}>🌸</Text>
             <Text style={styles.completedTitle}>Beautiful! 💜</Text>
             <Text style={styles.completedSub}>
               You've completed today's gratitude practice. Gratitude rewires your brain toward positivity over time.
@@ -143,13 +146,13 @@ export default function GratitudeScreen() {
               ))}
             </View>
 
-            <TouchableOpacity onPress={() => router.back()} style={styles.doneBtn}>
-              <LinearGradient colors={["rgba(255,255,255,0.25)", "rgba(255,255,255,0.15)"]} style={styles.doneBtnGrad}>
+            <TouchableOpacity onPress={() => router.back()} activeOpacity={0.88} style={styles.doneBtn}>
+              <LinearGradient colors={["#6C63FF", "#8B5CF6"]} style={styles.doneBtnGrad}>
                 <Text style={styles.doneBtnText}>Back to Home</Text>
               </LinearGradient>
             </TouchableOpacity>
           </Animated.View>
-        </View>
+        </ScrollView>
       </View>
     );
   }
@@ -372,18 +375,18 @@ const styles = StyleSheet.create({
   submitBtnOuter: { borderRadius: 24, overflow: "hidden" },
   submitBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 18 },
   submitText: { color: "#fff", fontSize: 17, fontWeight: "800", letterSpacing: -0.3 },
-  completedContainer: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 28 },
+  completedContainer: { paddingHorizontal: 20 },
   completedTitle: { color: "#fff", fontSize: 32, fontWeight: "800", letterSpacing: -0.5, marginBottom: 12, textAlign: "center" },
   completedSub: { color: "rgba(255,255,255,0.7)", fontSize: 15, textAlign: "center", lineHeight: 24, marginBottom: 24 },
-  streakCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)", marginBottom: 16, width: "100%" },
+  streakCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)", marginBottom: 16 },
   streakTitle: { color: "#fff", fontSize: 17, fontWeight: "800" },
   streakSub: { color: "rgba(255,255,255,0.65)", fontSize: 13 },
-  summaryCard: { backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 20, padding: 18, width: "100%", gap: 10, marginBottom: 24, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
+  summaryCard: { backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 20, padding: 18, gap: 10, marginBottom: 24, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   summaryTitle: { color: "rgba(255,255,255,0.6)", fontSize: 11, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 },
   summaryRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   summaryDot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
   summaryText: { color: "#fff", fontSize: 14, flex: 1, lineHeight: 22 },
   doneBtn: { borderRadius: 24, overflow: "hidden" },
-  doneBtnGrad: { paddingHorizontal: 36, paddingVertical: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", borderRadius: 24 },
-  doneBtnText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  doneBtnGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 18 },
+  doneBtnText: { color: "#fff", fontSize: 17, fontWeight: "800", letterSpacing: -0.3 },
 });

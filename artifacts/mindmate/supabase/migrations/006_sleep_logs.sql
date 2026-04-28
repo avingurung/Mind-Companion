@@ -9,6 +9,7 @@
 -- devices and doesn't need its own table.
 
 ALTER TABLE public.profiles
+
   ADD COLUMN IF NOT EXISTS sleep_goal_hours smallint NOT NULL DEFAULT 7
   CHECK (sleep_goal_hours BETWEEN 4 AND 12);
 
