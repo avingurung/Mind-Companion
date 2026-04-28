@@ -23,7 +23,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
-import { useSleepLogs, trimTime } from "@/hooks/useSleepLogs";
+import { useSleepLogs, trimTime, toLocalDateStr } from "@/hooks/useSleepLogs";
 import { useSleepGoal } from "@/hooks/useSleepGoal";
 import type { SleepLog } from "@/types/database";
 
@@ -46,10 +46,18 @@ function qualityColor(q: number) {
   return QUALITY.find((x) => x.v === q)?.color ?? "#A78BFA";
 }
 
-function barColor(h: number, goal: number) {
-  if (h >= goal)       return "#6C63FF";
-  if (h >= goal * 0.8) return "#A78BFA";
-  return "#F97316";
+// Solid accent used in history rows and value labels
+function barColor(h: number, goal: number): string {
+  if (h >= goal)       return "#9B93FF";
+  if (h >= goal * 0.8) return "#C4B5FD";
+  return "#A78BFA";
+}
+
+// Top-to-bottom gradient for the animated bar fill
+function barGradient(h: number, goal: number): [string, string] {
+  if (h >= goal)       return ["#C4B5FD", "#6C63FF"];
+  if (h >= goal * 0.8) return ["#E9D5FF", "#A78BFA"];
+  return ["#C4B5FD", "#7C3AED"];
 }
 
 // log_date is "YYYY-MM-DD" — parse as local midnight to avoid UTC offset shifting the day.
@@ -100,11 +108,13 @@ function HScroller<T extends string | number>({
 }
 
 // ─── Animated bar ─────────────────────────────────────────────────────────────
-function SleepBar({ entry, maxH, goalNum, index }: { entry: SleepLog; maxH: number; goalNum: number; index: number }) {
-  const colors = useColors();
+function SleepBar({ entry, maxH, goalNum, index, isToday }: {
+  entry: SleepLog; maxH: number; goalNum: number; index: number; isToday: boolean;
+}) {
   const hours  = Number(entry.duration_hours);
   const barH   = Math.max(8, (hours / maxH) * 120);
-  const bc     = barColor(hours, goalNum);
+  const grad   = barGradient(hours, goalNum);
+  const accent = barColor(hours, goalNum);
   const day    = new Date(entry.log_date + "T00:00:00").toLocaleDateString("en-US", { weekday: "short" }).slice(0, 2);
   const heightAnim = useSharedValue(0);
 
@@ -116,11 +126,14 @@ function SleepBar({ entry, maxH, goalNum, index }: { entry: SleepLog; maxH: numb
 
   return (
     <View style={styles.barCol}>
-      <Text style={[styles.barValue, { color: bc }]}>{hours}h</Text>
-      <View style={[styles.barTrack, { backgroundColor: colors.border + "60" }]}>
-        <Animated.View style={[barStyle, styles.bar, { backgroundColor: bc }]} />
+      <Text style={[styles.barValue, { color: accent }]}>{hours}h</Text>
+      <View style={styles.barTrack}>
+        <Animated.View style={[barStyle, styles.bar]}>
+          <LinearGradient colors={grad} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+        </Animated.View>
       </View>
-      <Text style={[styles.barDay, { color: colors.mutedForeground }]}>{day}</Text>
+      <Text style={[styles.barDay, { color: isToday ? "#C4B5FD" : "rgba(255,255,255,0.38)" }]}>{day}</Text>
+      {isToday && <View style={styles.todayDot} />}
     </View>
   );
 }
@@ -369,34 +382,58 @@ export default function SleepScreen() {
 
           {/* 7-day chart */}
           {last7.length > 0 && (
-            <Animated.View entering={FadeInDown.delay(120)} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <View style={styles.cardHeader}>
-                <LinearGradient colors={["#7C3AED25", "#7C3AED10"]} style={styles.cardIcon}>
-                  <Feather name="bar-chart-2" size={16} color="#7C3AED" />
-                </LinearGradient>
-                <View>
-                  <Text style={[styles.cardTitle, { color: colors.foreground }]}>Last 7 Nights</Text>
-                  <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
-                    {last7.filter((e) => Number(e.duration_hours) >= goalNum).length}/{last7.length} nights met goal
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.chart}>
-                <View style={[styles.goalLine, { bottom: (goalNum / maxBar) * 120 + 22, borderColor: "#6C63FF50" }]}>
-                  <Text style={styles.goalLineLabel}>Goal {goalNum}h</Text>
-                </View>
-                {last7.map((e, i) => <SleepBar key={e.id} entry={e} maxH={maxBar} goalNum={goalNum} index={i} />)}
-              </View>
-
-              <View style={styles.legend}>
-                {[["#6C63FF","Met goal"],["#A78BFA","Almost"],["#F97316","Below"]].map(([c,l]) => (
-                  <View key={l} style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: c }]} />
-                    <Text style={[styles.legendLabel, { color: colors.mutedForeground }]}>{l}</Text>
+            <Animated.View entering={FadeInDown.delay(120)}>
+              <LinearGradient
+                colors={["#0D0825", "#1A1040", "#2D1B69"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.chartCard}
+              >
+                <View style={styles.cardHeader}>
+                  <LinearGradient colors={["rgba(167,139,250,0.3)", "rgba(124,58,237,0.15)"]} style={styles.cardIcon}>
+                    <Feather name="bar-chart-2" size={16} color="#C4B5FD" />
+                  </LinearGradient>
+                  <View>
+                    <Text style={[styles.cardTitle, { color: "#F0EEFF" }]}>Last 7 Nights</Text>
+                    <Text style={[styles.cardSub, { color: "rgba(255,255,255,0.45)" }]}>
+                      {last7.filter((e) => Number(e.duration_hours) >= goalNum).length}/{last7.length} nights met goal
+                    </Text>
                   </View>
-                ))}
-              </View>
+                </View>
+
+                <View style={styles.chartArea}>
+                  {/* Subtle grid lines */}
+                  {[0.25, 0.5, 0.75, 1].map((frac) => (
+                    <View key={frac} style={[styles.gridLine, { bottom: frac * 120 + 22 }]} />
+                  ))}
+                  {/* Goal line */}
+                  <View style={[styles.goalLine, { bottom: (goalNum / maxBar) * 120 + 22 }]}>
+                    <View style={styles.goalLineBar} />
+                    <View style={styles.goalLinePill}>
+                      <Text style={styles.goalLinePillText}>Goal {goalNum}h</Text>
+                    </View>
+                  </View>
+                  {last7.map((e, i) => (
+                    <SleepBar
+                      key={e.id}
+                      entry={e}
+                      maxH={maxBar}
+                      goalNum={goalNum}
+                      index={i}
+                      isToday={e.log_date === toLocalDateStr(new Date())}
+                    />
+                  ))}
+                </View>
+
+                <View style={styles.legend}>
+                  {[["#9B93FF","Met goal"],["#C4B5FD","Almost"],["#A78BFA","Below"]].map(([c,l]) => (
+                    <View key={l} style={styles.legendItem}>
+                      <View style={[styles.legendDot, { backgroundColor: c }]} />
+                      <Text style={[styles.legendLabel, { color: "rgba(255,255,255,0.45)" }]}>{l}</Text>
+                    </View>
+                  ))}
+                </View>
+              </LinearGradient>
             </Animated.View>
           )}
 
@@ -517,17 +554,22 @@ const styles = StyleSheet.create({
   saveBtnWrapper: { borderRadius: 20, overflow: "hidden" },
   saveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 16 },
   saveBtnText: { color: "#fff", fontSize: 16, fontWeight: "800" },
-  chart: { flexDirection: "row", alignItems: "flex-end", height: 164, gap: 8, position: "relative" },
-  goalLine: { position: "absolute", left: 0, right: 0, borderTopWidth: 1, borderStyle: "dashed" },
-  goalLineLabel: { position: "absolute", right: 0, top: -16, fontSize: 10, color: "#6C63FF", fontWeight: "700" },
-  barCol: { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 4, height: "100%" },
-  barValue: { fontSize: 9, fontWeight: "700" },
-  barTrack: { width: "70%", height: 120, borderRadius: 8, justifyContent: "flex-end", overflow: "hidden" },
-  bar: { width: "100%", borderRadius: 8 },
-  barDay: { fontSize: 10, fontWeight: "600" },
-  legend: { flexDirection: "row", gap: 14, justifyContent: "center" },
+  chartCard: { borderRadius: 22, padding: 18, gap: 14, borderWidth: 1, borderColor: "rgba(108,99,255,0.35)" },
+  chartArea: { flexDirection: "row", alignItems: "flex-end", height: 164, gap: 6, position: "relative" },
+  gridLine: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: "rgba(255,255,255,0.05)" },
+  goalLine: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center" },
+  goalLineBar: { flex: 1, height: 1, backgroundColor: "rgba(155,147,255,0.3)" },
+  goalLinePill: { backgroundColor: "rgba(108,99,255,0.4)", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, borderWidth: 1, borderColor: "rgba(155,147,255,0.45)", marginLeft: 6 },
+  goalLinePillText: { fontSize: 9, color: "#C4B5FD", fontWeight: "800" },
+  barCol: { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 3, height: "100%" },
+  barValue: { fontSize: 10, fontWeight: "700" },
+  barTrack: { width: "82%", height: 120, borderRadius: 8, justifyContent: "flex-end", overflow: "hidden", backgroundColor: "rgba(255,255,255,0.07)" },
+  bar: { width: "100%", borderTopLeftRadius: 6, borderTopRightRadius: 6, overflow: "hidden" },
+  barDay: { fontSize: 10, fontWeight: "700" },
+  todayDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: "#9B93FF" },
+  legend: { flexDirection: "row", gap: 16, justifyContent: "center" },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendDot: { width: 7, height: 7, borderRadius: 4 },
   legendLabel: { fontSize: 11 },
   tipsCard: { borderRadius: 22, padding: 18, gap: 12, borderWidth: 1, borderColor: "rgba(108,99,255,0.25)" },
   tipsHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
