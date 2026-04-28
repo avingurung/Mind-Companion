@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   Switch,
   Platform,
-  Alert,
   Dimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -20,11 +19,12 @@ import Animated, {
   FadeInDown,
   FadeInUp,
 } from "react-native-reanimated";
-import { router } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { router, useFocusEffect } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
-import { useMoodStore, MoodEntry } from "@/context/MoodContext";
+import { useProfile } from "@/hooks/useProfile";
+import { useMoodCheckins } from "@/hooks/useMoodCheckins";
+import { supabase } from "@/lib/supabase";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -35,22 +35,6 @@ const MOODS = [
   { emoji: "🙂", label: "Good",    value: 4, color: "#7C3AED" },
   { emoji: "🤩", label: "Amazing", value: 5, color: "#6C63FF" },
 ];
-
-function calcStreak(history: MoodEntry[]): number {
-  if (history.length === 0) return 0;
-  const checkedDays = new Set(history.map((e) => new Date(e.date).toDateString()));
-  let streak = 0;
-  const cursor = new Date();
-  while (checkedDays.has(cursor.toDateString())) {
-    streak++;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
-}
-
-const MEMBER_SINCE = new Date();
-MEMBER_SINCE.setMonth(MEMBER_SINCE.getMonth() - 2);
-const MEMBER_SINCE_LABEL = MEMBER_SINCE.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
 function ToggleRow({
   icon, iconColor, label, subtitle, value, onChange, colors, noBorder,
@@ -117,9 +101,11 @@ function ChevronRow({
 }
 
 export default function ProfileScreen() {
-  const colors        = useColors();
-  const insets        = useSafeAreaInsets();
-  const { history }   = useMoodStore();
+  const colors    = useColors();
+  const insets    = useSafeAreaInsets();
+
+  const { profile, loading: profileLoading, refetch: refetchProfile } = useProfile();
+  const moodData = useMoodCheckins();
 
   const [notifications, setNotifications] = useState(true);
   const [reminders,     setReminders]     = useState(true);
@@ -127,17 +113,29 @@ export default function ProfileScreen() {
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : 0;
 
-  const totalCheckIns = history.length;
-  const streak        = useMemo(() => calcStreak(history), [history]);
+  // Refetch profile when the tab gains focus so edits from edit-profile are reflected.
+  useFocusEffect(
+    useCallback(() => { refetchProfile(); }, [refetchProfile])
+  );
+
+  const displayName   = profile?.display_name?.trim() || "MindMate User";
+  const avatarEmoji   = profile?.avatar_url || "🧠";
+  const memberSince   = profile?.created_at
+    ? new Date(profile.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })
+    : null;
+
+  const totalCheckIns = moodData.checkins.length;
+  const streak        = moodData.getStreak();
   const avgMoodNum    = useMemo(
-    () => history.length > 0 ? history.reduce((s, e) => s + e.mood, 0) / history.length : 0,
-    [history]
+    () => moodData.checkins.length > 0
+      ? moodData.checkins.reduce((s, c) => s + c.mood, 0) / moodData.checkins.length
+      : 0,
+    [moodData.checkins]
   );
   const avgMoodData = avgMoodNum > 0 ? MOODS.find((m) => m.value === Math.round(avgMoodNum)) : null;
 
-  // ✅ DIRECT logout — no Alert, no Haptics, just clears and redirects
   const handleLogout = async () => {
-    await AsyncStorage.removeItem("mindmate_logged_in");
+    await supabase.auth.signOut();
     router.replace("/login");
   };
 
@@ -162,15 +160,19 @@ export default function ProfileScreen() {
           <Animated.View entering={FadeInDown.delay(0)} style={{ alignItems: "center" }}>
             <View style={styles.avatarRing}>
               <View style={styles.avatarInner}>
-                <Text style={styles.avatarEmoji}>🧠</Text>
+                <Text style={styles.avatarEmoji}>{avatarEmoji}</Text>
               </View>
               <View style={styles.avatarOnline} />
             </View>
 
-            <Text style={styles.heroName}>MindMate User</Text>
+            <Text style={styles.heroName}>
+              {profileLoading ? "…" : displayName}
+            </Text>
             <View style={styles.memberRow}>
               <Feather name="calendar" size={11} color="rgba(255,255,255,0.65)" />
-              <Text style={styles.memberSince}>Member since {MEMBER_SINCE_LABEL}</Text>
+              <Text style={styles.memberSince}>
+                {memberSince ? `Member since ${memberSince}` : "Welcome!"}
+              </Text>
             </View>
 
             <TouchableOpacity
