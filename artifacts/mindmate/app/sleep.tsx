@@ -53,11 +53,13 @@ function barColor(h: number, goal: number): string {
   return "#A78BFA";
 }
 
-// Top-to-bottom gradient for the animated bar fill
+// Top-to-bottom gradient for the animated bar fill.
+// Semi-transparent so the dark card background bleeds through — matches the
+// app's glass aesthetic (stats row, streak pills, etc.).
 function barGradient(h: number, goal: number): [string, string] {
-  if (h >= goal)       return ["#C4B5FD", "#6C63FF"];
-  if (h >= goal * 0.8) return ["#E9D5FF", "#A78BFA"];
-  return ["#C4B5FD", "#7C3AED"];
+  if (h >= goal)       return ["rgba(155,147,255,0.65)", "rgba(108,99,255,0.92)"];
+  if (h >= goal * 0.8) return ["rgba(196,181,253,0.55)", "rgba(167,139,250,0.85)"];
+  return ["rgba(167,139,250,0.45)", "rgba(124,58,237,0.78)"];
 }
 
 // log_date is "YYYY-MM-DD" — parse as local midnight to avoid UTC offset shifting the day.
