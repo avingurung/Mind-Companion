@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Platform,
   Alert,
   Dimensions,
+  ActivityIndicator,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
@@ -23,6 +24,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
+import { useProfile } from "@/hooks/useProfile";
+import { supabase } from "@/lib/supabase";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -42,11 +45,11 @@ const MOODS_GOALS = [
 
 // ─── Input field ──────────────────────────────────────────────────────────────
 function InputField({
-  label, value, onChangeText, placeholder, icon, iconColor, multiline, keyboardType, delay,
+  label, value, onChangeText, placeholder, icon, iconColor, multiline, keyboardType, delay, editable = true,
 }: {
   label: string; value: string; onChangeText: (t: string) => void;
   placeholder: string; icon: string; iconColor: string;
-  multiline?: boolean; keyboardType?: any; delay?: number;
+  multiline?: boolean; keyboardType?: any; delay?: number; editable?: boolean;
 }) {
   const colors   = useColors();
   const [focused, setFocused] = useState(false);
@@ -57,7 +60,8 @@ function InputField({
       <View style={[
         styles.fieldContainer,
         { backgroundColor: colors.card, borderColor: focused ? "#6C63FF" : colors.border },
-        focused && { borderWidth: 1.5 },
+        focused && editable && { borderWidth: 1.5 },
+        !editable && { opacity: 0.6 },
       ]}>
         <LinearGradient colors={[iconColor + "25", iconColor + "10"]} style={styles.fieldIcon}>
           <Feather name={icon as any} size={15} color={iconColor} />
@@ -73,11 +77,15 @@ function InputField({
           multiline={multiline}
           keyboardType={keyboardType ?? "default"}
           autoCapitalize="none"
+          editable={editable}
         />
-        {value.length > 0 && !multiline && (
+        {editable && value.length > 0 && !multiline && (
           <TouchableOpacity onPress={() => onChangeText("")}>
             <Feather name="x-circle" size={16} color={colors.mutedForeground} />
           </TouchableOpacity>
+        )}
+        {!editable && (
+          <Feather name="lock" size={14} color={colors.mutedForeground} />
         )}
       </View>
     </Animated.View>
@@ -118,15 +126,36 @@ export default function EditProfileScreen() {
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const [name,        setName]        = useState("MindMate User");
-  const [username,    setUsername]    = useState("mindmate_user");
-  const [email,       setEmail]       = useState("user@mindmate.app");
-  const [bio,         setBio]         = useState("");
-  const [location,    setLocation]    = useState("");
+  const { profile, loading: profileLoading, updateProfile } = useProfile();
+
+  const [name,           setName]           = useState("");
+  const [username,       setUsername]       = useState("");
+  const [email,          setEmail]          = useState("");
+  const [bio,            setBio]            = useState("");
+  const [location,       setLocation]       = useState("");
   const [selectedAvatar, setSelectedAvatar] = useState("🧠");
-  const [showAvatars, setShowAvatars] = useState(false);
-  const [goals,       setGoals]       = useState<string[]>(["Reduce anxiety", "Sleep better"]);
-  const [saved,       setSaved]       = useState(false);
+  const [showAvatars,    setShowAvatars]    = useState(false);
+  const [goals,          setGoals]          = useState<string[]>([]);
+  const [saved,          setSaved]          = useState(false);
+  const [isSaving,       setIsSaving]       = useState(false);
+  const hydratedRef = useRef(false);
+
+  // Pre-fill name and avatar from Supabase once the profile loads.
+  useEffect(() => {
+    if (profileLoading || hydratedRef.current) return;
+    if (profile) {
+      if (profile.display_name) setName(profile.display_name);
+      if (profile.avatar_url)   setSelectedAvatar(profile.avatar_url);
+    }
+    hydratedRef.current = true;
+  }, [profileLoading, profile]);
+
+  // Fetch the auth email (read-only — cannot change from this screen).
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      setEmail(data.user?.email ?? "");
+    });
+  }, []);
 
   const saveScale  = useSharedValue(1);
   const saveStyle  = useAnimatedStyle(() => ({ transform: [{ scale: saveScale.value }] }));
@@ -137,11 +166,20 @@ export default function EditProfileScreen() {
     );
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!name.trim()) {
       Alert.alert("Name required", "Please enter your name.");
       return;
     }
+    setIsSaving(true);
+    const result = await updateProfile({ display_name: name.trim(), avatar_url: selectedAvatar });
+    setIsSaving(false);
+
+    if (!result) {
+      Alert.alert("Save failed", "Could not save your profile. Please try again.");
+      return;
+    }
+
     saveScale.value = withSequence(
       withTiming(0.93, { duration: 80 }),
       withTiming(1, { duration: 100 })
@@ -176,8 +214,10 @@ export default function EditProfileScreen() {
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Edit Profile</Text>
           <Animated.View style={saveStyle}>
-            <TouchableOpacity onPress={handleSave} style={styles.saveBtn} activeOpacity={0.85}>
-              {saved ? (
+            <TouchableOpacity onPress={handleSave} style={styles.saveBtn} activeOpacity={0.85} disabled={isSaving}>
+              {isSaving ? (
+                <ActivityIndicator size="small" color="#6C63FF" />
+              ) : saved ? (
                 <Feather name="check" size={16} color="#6C63FF" />
               ) : (
                 <Text style={styles.saveBtnText}>Save</Text>
@@ -244,7 +284,7 @@ export default function EditProfileScreen() {
 
         <InputField label="Full Name" value={name} onChangeText={setName} placeholder="Your name" icon="user" iconColor="#6C63FF" delay={40} />
         <InputField label="Username" value={username} onChangeText={setUsername} placeholder="@username" icon="at-sign" iconColor="#7C3AED" delay={80} />
-        <InputField label="Email" value={email} onChangeText={setEmail} placeholder="your@email.com" icon="mail" iconColor="#A78BFA" keyboardType="email-address" delay={120} />
+        <InputField label="Email" value={email} onChangeText={setEmail} placeholder="your@email.com" icon="mail" iconColor="#A78BFA" keyboardType="email-address" delay={120} editable={false} />
         <InputField label="Bio" value={bio} onChangeText={setBio} placeholder="Tell us a little about yourself..." icon="edit-3" iconColor="#8B5CF6" multiline delay={160} />
         <InputField label="Location" value={location} onChangeText={setLocation} placeholder="City, Country" icon="map-pin" iconColor="#6C63FF" delay={200} />
 
@@ -335,12 +375,14 @@ export default function EditProfileScreen() {
         {/* Save button */}
         <Animated.View entering={FadeInUp.delay(460)} style={styles.saveWrapper}>
           <Animated.View style={saveStyle}>
-            <TouchableOpacity onPress={handleSave} activeOpacity={0.88} style={styles.saveBigWrapper}>
+            <TouchableOpacity onPress={handleSave} activeOpacity={0.88} style={styles.saveBigWrapper} disabled={isSaving}>
               <LinearGradient
                 colors={saved ? ["#22C55E", "#16A34A"] : ["#6C63FF", "#8B5CF6"]}
                 style={styles.saveBigBtn}
               >
-                {saved ? (
+                {isSaving ? (
+                  <ActivityIndicator color="#fff" />
+                ) : saved ? (
                   <>
                     <Feather name="check" size={20} color="#fff" />
                     <Text style={styles.saveBigText}>Saved!</Text>
