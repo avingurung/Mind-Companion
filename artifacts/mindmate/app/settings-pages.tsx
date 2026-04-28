@@ -9,6 +9,7 @@ import {
   TextInput,
   Platform,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
@@ -16,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
+import { supabase } from "@/lib/supabase";
 
 // ─── Page meta ────────────────────────────────────────────────────────────────
 const PAGE_TITLE: Record<string, string> = {
@@ -208,8 +210,33 @@ function ExportPage({ colors }: { colors: ReturnType<typeof useColors> }) {
 
 // ─── Page: Data & Security ────────────────────────────────────────────────────
 function SecurityPage({ colors }: { colors: ReturnType<typeof useColors> }) {
-  const [biometric, setBiometric] = useState(false);
-  const [autoLock, setAutoLock] = useState(true);
+  const [biometric,          setBiometric]          = useState(false);
+  const [autoLock,           setAutoLock]           = useState(true);
+  const [showConfirm,        setShowConfirm]        = useState(false);
+  const [confirmText,        setConfirmText]        = useState("");
+  const [isDeleting,         setIsDeleting]         = useState(false);
+
+  const canDelete = confirmText === "DELETE";
+
+  const handleDeleteAccount = async () => {
+    if (!canDelete || isDeleting) return;
+    setIsDeleting(true);
+
+    const { error } = await supabase.rpc("delete_my_account");
+
+    if (error) {
+      setIsDeleting(false);
+      Alert.alert(
+        "Could not delete account",
+        "Something went wrong. Please try again later or contact support.",
+      );
+      return;
+    }
+
+    // Auth row deleted — sign out locally and send to login.
+    await supabase.auth.signOut();
+    router.replace("/login");
+  };
 
   return (
     <>
@@ -226,25 +253,72 @@ function SecurityPage({ colors }: { colors: ReturnType<typeof useColors> }) {
         <InfoItem icon="server" iconColor="#A78BFA" label="Backups" value="Encrypted" colors={colors} noBorder />
       </View>
 
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.cardTitle, { color: colors.foreground }]}>Danger Zone</Text>
+      <View style={[styles.card, { borderColor: "#FF4D4D20", backgroundColor: "#FF4D4D06" }]}>
+        <Text style={[styles.cardTitle, { color: "#FF4D4D" }]}>Danger Zone</Text>
         <Text style={[styles.bodyText, { color: colors.mutedForeground }]}>
-          Deleting your account is permanent and cannot be undone. All your data will be erased immediately.
+          Deleting your account is permanent and cannot be undone. All your mood entries, sleep logs, journal entries, and personal data will be erased immediately.
         </Text>
-        <TouchableOpacity
-          onPress={() => {
-            Alert.alert(
-              "Delete Account",
-              "This will permanently delete all your data. This action cannot be undone.",
-              [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: () => {} }]
-            );
-          }}
-          style={[styles.dangerBtn, { borderColor: "#FF4D4D30", backgroundColor: "#FF4D4D0D" }]}
-          activeOpacity={0.85}
-        >
-          <Feather name="trash-2" size={16} color="#FF4D4D" />
-          <Text style={styles.dangerBtnText}>Delete My Account</Text>
-        </TouchableOpacity>
+
+        {!showConfirm ? (
+          <TouchableOpacity
+            onPress={() => setShowConfirm(true)}
+            style={[styles.dangerBtn, { borderColor: "#FF4D4D30", backgroundColor: "#FF4D4D0D" }]}
+            activeOpacity={0.85}
+          >
+            <Feather name="trash-2" size={16} color="#FF4D4D" />
+            <Text style={styles.dangerBtnText}>Delete My Account</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.deleteConfirmBox}>
+            <Text style={styles.deleteConfirmPrompt}>
+              Type <Text style={{ fontWeight: "800" }}>DELETE</Text> to confirm
+            </Text>
+            <TextInput
+              value={confirmText}
+              onChangeText={setConfirmText}
+              placeholder="DELETE"
+              placeholderTextColor="rgba(255,77,77,0.3)"
+              autoCapitalize="characters"
+              autoFocus
+              style={[
+                styles.deleteConfirmInput,
+                {
+                  borderColor: canDelete ? "#FF4D4D" : "rgba(255,77,77,0.25)",
+                  color: "#FF4D4D",
+                },
+              ]}
+            />
+            <View style={styles.deleteConfirmBtns}>
+              <TouchableOpacity
+                onPress={() => { setShowConfirm(false); setConfirmText(""); }}
+                style={[styles.deleteConfirmCancel, { borderColor: colors.border, backgroundColor: colors.card }]}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.deleteConfirmCancelText, { color: colors.mutedForeground }]}>Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleDeleteAccount}
+                disabled={!canDelete || isDeleting}
+                activeOpacity={0.85}
+                style={[
+                  styles.deleteConfirmSubmit,
+                  { backgroundColor: canDelete ? "#FF4D4D" : "#FF4D4D22",
+                    borderColor:      canDelete ? "#FF4D4D" : "rgba(255,77,77,0.2)" },
+                  (!canDelete || isDeleting) && { opacity: 0.6 },
+                ]}
+              >
+                {isDeleting ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={[styles.deleteConfirmSubmitText, { color: canDelete ? "#fff" : "#FF4D4D" }]}>
+                    Confirm Delete
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
       </View>
     </>
   );
@@ -664,6 +738,52 @@ const styles = StyleSheet.create({
     color: "#FF4D4D",
     fontSize: 15,
     fontWeight: "600",
+  },
+  deleteConfirmBox: {
+    marginTop: 14,
+    gap: 10,
+  },
+  deleteConfirmPrompt: {
+    color: "#FF4D4D",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  deleteConfirmInput: {
+    borderWidth: 1.5,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    fontWeight: "700",
+    letterSpacing: 2,
+    backgroundColor: "#FF4D4D08",
+  },
+  deleteConfirmBtns: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  deleteConfirmCancel: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  deleteConfirmCancelText: {
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  deleteConfirmSubmit: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deleteConfirmSubmitText: {
+    fontSize: 14,
+    fontWeight: "700",
   },
   helpHero: {
     alignItems: "center",
