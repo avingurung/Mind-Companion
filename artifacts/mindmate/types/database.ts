@@ -105,6 +105,32 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      gratitude_entries: {
+        Row: {
+          id:         string
+          user_id:    string
+          item_1:     string
+          item_2:     string
+          item_3:     string
+          entry_date: string
+          created_at: string
+        }
+        Insert: {
+          id?:         string
+          user_id:     string
+          item_1?:     string
+          item_2?:     string
+          item_3?:     string
+          entry_date?: string
+          created_at?: string
+        }
+        Update: {
+          item_1?: string
+          item_2?: string
+          item_3?: string
+        }
+        Relationships: []
+      }
       activity_sessions: {
         Row: {
           id:               string
@@ -160,6 +186,7 @@ export type TablesUpdate<T extends keyof Database['public']['Tables']> =
 export type Profile         = Tables<'profiles'>
 export type MoodCheckin     = Tables<'mood_checkins'>
 export type JournalEntry    = Tables<'journal_entries'>
+export type GratitudeEntry  = Tables<'gratitude_entries'>
 export type ChatMessage     = Tables<'chat_messages'>
 export type ActivitySession = Tables<'activity_sessions'>
 export type ActivityType    = ActivitySession['activity_type']

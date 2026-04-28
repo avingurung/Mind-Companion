@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,12 +8,12 @@ import {
   TextInput,
   Platform,
   KeyboardAvoidingView,
-  Dimensions,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import Animated, {
   FadeInDown,
   FadeInRight,
@@ -24,19 +24,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-
-interface JournalEntry {
-  id: string;
-  date: string;
-  title: string;
-  content: string;
-  mood: number;
-  tags: string[];
-}
-
-const STORAGE_KEY = "mindmate_journal_entries";
+import { useJournalEntries } from "@/hooks/useJournalEntries";
+import type { JournalEntry } from "@/types/database";
 
 const MOODS = [
   { v: 1, emoji: "😔", label: "Sad",     color: "#6B7DB3" },
@@ -100,7 +89,7 @@ function EntryCard({ entry, onPress, index }: { entry: JournalEntry; onPress: ()
                   <Text style={[styles.typeBadgeText, { color: mood.color }]}>{mood.label}</Text>
                 </View>
                 <Text style={[styles.entryDate, { color: colors.mutedForeground }]}>
-                  {formatDate(entry.date)} · {formatTime(entry.date)}
+                  {formatDate(entry.created_at)} · {formatTime(entry.created_at)}
                 </Text>
               </View>
               <Text style={[styles.entryTitle, { color: colors.foreground }]} numberOfLines={1}>
@@ -135,31 +124,40 @@ function EntryCard({ entry, onPress, index }: { entry: JournalEntry; onPress: ()
 }
 
 // ─── Editor ───────────────────────────────────────────────────────────────────
+type SaveData = { title: string; content: string; mood: number; tags: string[] };
+
 function Editor({
-  initial, onSave, onCancel,
+  initial, onSave, onCancel, saveError,
 }: {
-  initial?: Partial<JournalEntry>;
-  onSave: (e: Omit<JournalEntry, "id" | "date">) => void;
-  onCancel: () => void;
+  initial?:   Partial<JournalEntry>;
+  onSave:     (data: SaveData) => Promise<void>;
+  onCancel:   () => void;
+  saveError?: string | null;
 }) {
   const colors    = useColors();
   const insets    = useSafeAreaInsets();
   const topPad    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const [title,   setTitle]   = useState(initial?.title   ?? "");
-  const [content, setContent] = useState(initial?.content ?? "");
-  const [mood,    setMood]    = useState(initial?.mood    ?? 3);
-  const [tags,    setTags]    = useState<string[]>(initial?.tags ?? []);
-  const [prompt,  setPrompt]  = useState(() => PROMPTS[Math.floor(Math.random() * PROMPTS.length)]);
-  const [focused, setFocused] = useState(false);
+  const [title,    setTitle]    = useState(initial?.title   ?? "");
+  const [content,  setContent]  = useState(initial?.content ?? "");
+  const [mood,     setMood]     = useState(initial?.mood    ?? 3);
+  const [tags,     setTags]     = useState<string[]>(initial?.tags ?? []);
+  const [prompt,   setPrompt]   = useState(() => PROMPTS[Math.floor(Math.random() * PROMPTS.length)]);
+  const [focused,  setFocused]  = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const toggleTag = (t: string) => {
     setTags((prev) => prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]);
   };
 
+  const handleSave = async () => {
+    setIsSaving(true);
+    await onSave({ title, content, mood, tags });
+    setIsSaving(false);
+  };
+
   const wordCount = content.split(/\s+/).filter(Boolean).length;
-  const selectedMood = MOODS.find((m) => m.v === mood)!;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -179,12 +177,19 @@ function Editor({
             <Text style={styles.editorHeaderSub}>{wordCount} words</Text>
           </View>
           <TouchableOpacity
-            onPress={() => { onSave({ title, content, mood, tags }); }}
-            style={styles.editorSaveBtn}
+            onPress={handleSave}
+            disabled={isSaving}
+            style={[styles.editorSaveBtn, isSaving && { opacity: 0.6 }]}
             activeOpacity={0.8}
           >
-            <Feather name="check" size={16} color="#6C63FF" />
-            <Text style={styles.editorSaveBtnText}>Save</Text>
+            {isSaving ? (
+              <ActivityIndicator size="small" color="#C4B5FD" />
+            ) : (
+              <>
+                <Feather name="check" size={16} color="#6C63FF" />
+                <Text style={styles.editorSaveBtnText}>Save</Text>
+              </>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -215,6 +220,14 @@ function Editor({
         contentContainerStyle={[styles.editorBody, { paddingBottom: bottomPad + 40 }]}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Save error banner */}
+        {saveError ? (
+          <View style={[styles.errorBanner, { backgroundColor: "#FF4D4D18", borderColor: "#FF4D4D40" }]}>
+            <Feather name="alert-circle" size={14} color="#FF4D4D" />
+            <Text style={styles.errorBannerText}>{saveError}</Text>
+          </View>
+        ) : null}
+
         {/* Prompt */}
         <TouchableOpacity
           onPress={() => setPrompt(PROMPTS[Math.floor(Math.random() * PROMPTS.length)])}
@@ -276,13 +289,20 @@ function Editor({
 
         {/* Save button */}
         <TouchableOpacity
-          onPress={() => { onSave({ title, content, mood, tags }); }}
+          onPress={handleSave}
+          disabled={isSaving}
           activeOpacity={0.88}
-          style={styles.saveBigWrapper}
+          style={[styles.saveBigWrapper, isSaving && { opacity: 0.6 }]}
         >
           <LinearGradient colors={["#6C63FF", "#8B5CF6"]} style={styles.saveBigBtn}>
-            <Feather name="save" size={18} color="#fff" />
-            <Text style={styles.saveBigText}>Save Entry</Text>
+            {isSaving ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <>
+                <Feather name="save" size={18} color="#fff" />
+                <Text style={styles.saveBigText}>Save Entry</Text>
+              </>
+            )}
           </LinearGradient>
         </TouchableOpacity>
       </ScrollView>
@@ -297,48 +317,82 @@ export default function JournalScreen() {
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : 0;
 
-  const [entries,    setEntries]    = useState<JournalEntry[]>([]);
+  const journal = useJournalEntries();
+
   const [editing,    setEditing]    = useState<Partial<JournalEntry> | null>(null);
   const [search,     setSearch]     = useState("");
   const [filterMood, setFilterMood] = useState<number | null>(null);
+  const [saveError,  setSaveError]  = useState<string | null>(null);
 
-  useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
-      if (raw) setEntries(JSON.parse(raw));
-    });
+  const openEditor = useCallback((entry: Partial<JournalEntry> | null = {}) => {
+    setSaveError(null);
+    setEditing(entry ?? {});
   }, []);
 
-  const persist = useCallback(async (updated: JournalEntry[]) => {
-    setEntries(updated);
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  }, []);
+  const handleSave = useCallback(async (data: SaveData) => {
+    setSaveError(null);
 
-  const handleSave = useCallback(async (data: Omit<JournalEntry, "id" | "date">) => {
     if (editing?.id) {
-      await persist(entries.map((e) => e.id === editing.id ? { ...e, ...data } : e));
-    } else {
-      await persist([{ id: Date.now().toString(), date: new Date().toISOString(), ...data }, ...entries]);
+      const ok = await journal.updateEntry(editing.id, data);
+      if (ok) {
+        setEditing(null);
+      } else {
+        setSaveError(journal.error ?? "Failed to save. Please try again.");
+      }
+      return;
     }
-    setEditing(null);
-  }, [editing, entries, persist]);
 
-  const filtered = entries.filter((e) => {
+    const ok = await journal.addEntry(data);
+    if (ok) {
+      setEditing(null);
+      return;
+    }
+
+    // Unique constraint: today already has an entry — offer to update it instead.
+    const todayKey    = new Date().toISOString().split("T")[0];
+    const todaysEntry = journal.entries.find((e) => e.entry_date === todayKey);
+    if (todaysEntry) {
+      Alert.alert(
+        "Already journaled today",
+        "You already have an entry for today. Would you like to update it instead?",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Update",
+            onPress: async () => {
+              setSaveError(null);
+              const updated = await journal.updateEntry(todaysEntry.id, data);
+              if (updated) {
+                setEditing(null);
+              } else {
+                setSaveError(journal.error ?? "Failed to update. Please try again.");
+              }
+            },
+          },
+        ]
+      );
+    } else {
+      setSaveError(journal.error ?? "Failed to save. Please try again.");
+    }
+  }, [editing, journal]);
+
+  const filtered = journal.entries.filter((e) => {
     const matchSearch = !search || e.title.toLowerCase().includes(search.toLowerCase()) || e.content.toLowerCase().includes(search.toLowerCase());
     const matchMood   = filterMood === null || e.mood === filterMood;
     return matchSearch && matchMood;
   });
 
-  const totalWords = entries.reduce((s, e) => s + e.content.split(/\s+/).filter(Boolean).length, 0);
-  const streak = (() => {
-    if (!entries.length) return 0;
-    const days = new Set(entries.map((e) => new Date(e.date).toDateString()));
-    let s = 0, cursor = new Date();
-    while (days.has(cursor.toDateString())) { s++; cursor.setDate(cursor.getDate() - 1); }
-    return s;
-  })();
-
   if (editing !== null) {
-    return <View style={{ flex: 1 }}><Editor initial={editing} onSave={handleSave} onCancel={() => setEditing(null)} /></View>;
+    return (
+      <View style={{ flex: 1 }}>
+        <Editor
+          initial={editing}
+          onSave={handleSave}
+          onCancel={() => { setEditing(null); setSaveError(null); }}
+          saveError={saveError}
+        />
+      </View>
+    );
   }
 
   return (
@@ -360,11 +414,7 @@ export default function JournalScreen() {
             <Text style={styles.headerEmoji}>📔</Text>
             <Text style={styles.headerTitle}>My Journal</Text>
           </View>
-          <TouchableOpacity
-            onPress={() => { setEditing({}); }}
-            style={styles.newBtn}
-            activeOpacity={0.8}
-          >
+          <TouchableOpacity onPress={() => openEditor()} style={styles.newBtn} activeOpacity={0.8}>
             <Feather name="plus" size={18} color="#A78BFA" />
           </TouchableOpacity>
         </View>
@@ -372,118 +422,139 @@ export default function JournalScreen() {
         {/* Stats */}
         <Animated.View entering={FadeInDown.delay(60)} style={styles.statsRow}>
           <View style={styles.statItem}>
-            <Text style={styles.statNum}>{entries.length}</Text>
+            <Text style={styles.statNum}>{journal.entries.length}</Text>
             <Text style={styles.statLabel}>Entries</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statNum}>{streak}</Text>
+            <Text style={styles.statNum}>{journal.getStreak()}</Text>
             <Text style={styles.statLabel}>Day streak</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statNum}>{totalWords.toLocaleString()}</Text>
+            <Text style={styles.statNum}>{journal.getTotalWords().toLocaleString()}</Text>
             <Text style={styles.statLabel}>Words</Text>
           </View>
         </Animated.View>
       </LinearGradient>
 
-      <ScrollView
-        contentContainerStyle={[styles.body, { paddingBottom: bottomPadding + 100 }]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Search */}
-        <Animated.View entering={FadeInDown.delay(0)} style={[styles.searchBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Feather name="search" size={16} color={colors.mutedForeground} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search entries…"
-            placeholderTextColor={colors.mutedForeground}
-            style={[styles.searchInput, { color: colors.foreground }]}
-          />
-          {search.length > 0 && (
-            <TouchableOpacity onPress={() => setSearch("")}>
-              <Feather name="x" size={14} color={colors.mutedForeground} />
-            </TouchableOpacity>
-          )}
-        </Animated.View>
+      {/* Loading */}
+      {journal.loading && (
+        <View style={styles.centerState}>
+          <ActivityIndicator size="large" color="#6C63FF" />
+        </View>
+      )}
 
-        {/* Mood filter */}
-        <Animated.View entering={FadeInDown.delay(40)}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moodFilter}>
-            <TouchableOpacity
-              onPress={() => { setFilterMood(null); }}
-              style={[styles.filterChip, filterMood === null ? { backgroundColor: "#6C63FF", borderColor: "#6C63FF" } : { backgroundColor: colors.card, borderColor: colors.border }]}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.filterChipText, { color: filterMood === null ? "#fff" : colors.mutedForeground }]}>All {entries.length > 0 ? `(${entries.length})` : ""}</Text>
-            </TouchableOpacity>
-            {MOODS.map((m) => (
+      {/* Fetch error */}
+      {!journal.loading && journal.error && (
+        <View style={styles.centerState}>
+          <Text style={{ fontSize: 40 }}>⚠️</Text>
+          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Couldn't load entries</Text>
+          <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>{journal.error}</Text>
+          <TouchableOpacity onPress={journal.refetch} style={styles.retryBtn} activeOpacity={0.88}>
+            <Feather name="refresh-cw" size={14} color="#fff" />
+            <Text style={styles.retryBtnText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {!journal.loading && !journal.error && (
+        <ScrollView
+          contentContainerStyle={[styles.body, { paddingBottom: bottomPadding + 100 }]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Search */}
+          <Animated.View entering={FadeInDown.delay(0)} style={[styles.searchBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Feather name="search" size={16} color={colors.mutedForeground} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search entries…"
+              placeholderTextColor={colors.mutedForeground}
+              style={[styles.searchInput, { color: colors.foreground }]}
+            />
+            {search.length > 0 && (
+              <TouchableOpacity onPress={() => setSearch("")}>
+                <Feather name="x" size={14} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            )}
+          </Animated.View>
+
+          {/* Mood filter */}
+          <Animated.View entering={FadeInDown.delay(40)}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moodFilter}>
               <TouchableOpacity
-                key={m.v}
-                onPress={() => { setFilterMood(filterMood === m.v ? null : m.v); }}
-                style={[styles.filterChip, filterMood === m.v ? { backgroundColor: m.color, borderColor: m.color } : { backgroundColor: colors.card, borderColor: colors.border }]}
+                onPress={() => { setFilterMood(null); }}
+                style={[styles.filterChip, filterMood === null ? { backgroundColor: "#6C63FF", borderColor: "#6C63FF" } : { backgroundColor: colors.card, borderColor: colors.border }]}
                 activeOpacity={0.8}
               >
-                <Text style={styles.filterEmoji}>{m.emoji}</Text>
-                <Text style={[styles.filterChipText, { color: filterMood === m.v ? "#fff" : colors.mutedForeground }]}>{m.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </Animated.View>
-
-        {/* Empty state */}
-        {entries.length === 0 && (
-          <Animated.View entering={FadeInDown.delay(100)}>
-            <TouchableOpacity onPress={() => setEditing({})} activeOpacity={0.88} style={[styles.ctaCard, { borderColor: "#6C63FF30" }]}>
-              <LinearGradient colors={["#6C63FF12", "#A78BFA08"]} style={styles.ctaGrad}>
-                <Text style={styles.ctaEmoji}>✍️</Text>
-                <Text style={[styles.ctaTitle, { color: colors.foreground }]}>Write your first entry</Text>
-                <Text style={[styles.ctaSub, { color: colors.mutedForeground }]}>
-                  Journaling for just 5 minutes a day can significantly reduce stress and improve mental clarity.
+                <Text style={[styles.filterChipText, { color: filterMood === null ? "#fff" : colors.mutedForeground }]}>
+                  All {journal.entries.length > 0 ? `(${journal.entries.length})` : ""}
                 </Text>
-                <View style={styles.ctaBtnWrapper}>
-                  <LinearGradient colors={["#6C63FF", "#9B8FFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.ctaBtn}>
-                    <Feather name="edit-3" size={16} color="#fff" />
-                    <Text style={styles.ctaBtnText}>Start Journaling</Text>
-                  </LinearGradient>
-                </View>
-              </LinearGradient>
-            </TouchableOpacity>
+              </TouchableOpacity>
+              {MOODS.map((m) => (
+                <TouchableOpacity
+                  key={m.v}
+                  onPress={() => { setFilterMood(filterMood === m.v ? null : m.v); }}
+                  style={[styles.filterChip, filterMood === m.v ? { backgroundColor: m.color, borderColor: m.color } : { backgroundColor: colors.card, borderColor: colors.border }]}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.filterEmoji}>{m.emoji}</Text>
+                  <Text style={[styles.filterChipText, { color: filterMood === m.v ? "#fff" : colors.mutedForeground }]}>{m.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </Animated.View>
-        )}
 
-        {/* Entries */}
-        {filtered.map((entry, i) => (
-          <EntryCard key={entry.id} entry={entry} onPress={() => setEditing(entry)} index={i} />
-        ))}
+          {/* Empty state */}
+          {journal.entries.length === 0 && (
+            <Animated.View entering={FadeInDown.delay(100)}>
+              <TouchableOpacity onPress={() => openEditor()} activeOpacity={0.88} style={[styles.ctaCard, { borderColor: "#6C63FF30" }]}>
+                <LinearGradient colors={["#6C63FF12", "#A78BFA08"]} style={styles.ctaGrad}>
+                  <Text style={styles.ctaEmoji}>✍️</Text>
+                  <Text style={[styles.ctaTitle, { color: colors.foreground }]}>Write your first entry</Text>
+                  <Text style={[styles.ctaSub, { color: colors.mutedForeground }]}>
+                    Journaling for just 5 minutes a day can significantly reduce stress and improve mental clarity.
+                  </Text>
+                  <View style={styles.ctaBtnWrapper}>
+                    <LinearGradient colors={["#6C63FF", "#9B8FFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.ctaBtn}>
+                      <Feather name="edit-3" size={16} color="#fff" />
+                      <Text style={styles.ctaBtnText}>Start Journaling</Text>
+                    </LinearGradient>
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+            </Animated.View>
+          )}
 
-        {/* Empty search */}
-        {entries.length > 0 && filtered.length === 0 && (
-          <Animated.View entering={FadeInDown} style={styles.emptySearch}>
-            <Text style={{ fontSize: 40 }}>🔍</Text>
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No matching entries</Text>
-            <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>Try a different search or mood filter.</Text>
-          </Animated.View>
-        )}
+          {/* Entries */}
+          {filtered.map((entry, i) => (
+            <EntryCard key={entry.id} entry={entry} onPress={() => openEditor(entry)} index={i} />
+          ))}
 
-        {/* FAB */}
-        {entries.length > 0 && (
-          <Animated.View entering={FadeInUp.delay(200)} style={styles.fabWrapper}>
-            <TouchableOpacity
-              onPress={() => { setEditing({}); }}
-              activeOpacity={0.88}
-            >
-              <LinearGradient colors={["#6C63FF", "#9B8FFF"]} style={styles.fab}>
-                <Feather name="edit-3" size={20} color="#fff" />
-                <Text style={styles.fabText}>New entry</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </Animated.View>
-        )}
-      </ScrollView>
+          {/* Empty search */}
+          {journal.entries.length > 0 && filtered.length === 0 && (
+            <Animated.View entering={FadeInDown} style={styles.emptySearch}>
+              <Text style={{ fontSize: 40 }}>🔍</Text>
+              <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No matching entries</Text>
+              <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>Try a different search or mood filter.</Text>
+            </Animated.View>
+          )}
+
+          {/* FAB */}
+          {journal.entries.length > 0 && (
+            <Animated.View entering={FadeInUp.delay(200)} style={styles.fabWrapper}>
+              <TouchableOpacity onPress={() => openEditor()} activeOpacity={0.88}>
+                <LinearGradient colors={["#6C63FF", "#9B8FFF"]} style={styles.fab}>
+                  <Feather name="edit-3" size={20} color="#fff" />
+                  <Text style={styles.fabText}>New entry</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </Animated.View>
+          )}
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -503,6 +574,9 @@ const styles = StyleSheet.create({
   statLabel: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontWeight: "500" },
   statDivider: { width: 0.5, height: 32, backgroundColor: "rgba(255,255,255,0.2)" },
   body: { padding: 16, gap: 10 },
+  centerState: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 },
+  retryBtn: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 20, backgroundColor: "#6C63FF", marginTop: 8 },
+  retryBtnText: { color: "#fff", fontSize: 14, fontWeight: "700" },
   searchBar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 18, borderWidth: 0.5 },
   searchInput: { flex: 1, fontSize: 14, padding: 0 },
   moodFilter: { gap: 8, paddingVertical: 2 },
@@ -538,14 +612,14 @@ const styles = StyleSheet.create({
   fabWrapper: { alignSelf: "flex-end", marginTop: 8 },
   fab: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 28 },
   fabText: { color: "#fff", fontSize: 14, fontWeight: "700" },
-  // Editor styles
+  // Editor
   editorHeader: { paddingHorizontal: 20, paddingBottom: 20, overflow: "hidden" },
   editorHeaderDecor: { position: "absolute", width: 160, height: 160, borderRadius: 80, backgroundColor: "rgba(255,255,255,0.06)", top: -40, right: -20 },
   editorHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
   editorHeaderBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   editorHeaderTitle: { color: "#fff", fontSize: 17, fontWeight: "800", letterSpacing: -0.3 },
   editorHeaderSub: { color: "rgba(255,255,255,0.6)", fontSize: 12, textAlign: "center", marginTop: 2 },
-  editorSaveBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(108,99,255,0.25)", paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, borderWidth: 1, borderColor: "rgba(167,139,250,0.3)" },
+  editorSaveBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(108,99,255,0.25)", paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, borderWidth: 1, borderColor: "rgba(167,139,250,0.3)", minWidth: 70, justifyContent: "center" },
   editorSaveBtnText: { color: "#C4B5FD", fontSize: 13, fontWeight: "800" },
   moodRow: { flexDirection: "row", gap: 8 },
   moodBtn: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 16, borderWidth: 1, gap: 3, position: "relative" },
@@ -553,6 +627,8 @@ const styles = StyleSheet.create({
   moodBtnLabel: { color: "#fff", fontSize: 9, fontWeight: "700" },
   moodBtnDot: { position: "absolute", bottom: 4, width: 4, height: 4, borderRadius: 2 },
   editorBody: { padding: 16, gap: 14 },
+  errorBanner: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
+  errorBannerText: { color: "#FF4D4D", fontSize: 13, flex: 1 },
   promptBubble: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 16, borderWidth: 1 },
   promptText: { flex: 1, fontSize: 13, color: "#6C63FF", fontStyle: "italic", fontWeight: "500" },
   refreshBtn: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#6C63FF18", alignItems: "center", justifyContent: "center" },

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Platform,
   Dimensions,
   KeyboardAvoidingView,
+  ActivityIndicator,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
@@ -24,6 +25,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
+import { useGratitudeEntries } from "@/hooks/useGratitudeEntries";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -52,14 +54,27 @@ export default function GratitudeScreen() {
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const today      = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-  const promptSet  = PROMPTS[new Date().getDay() % PROMPTS.length];
+  const today       = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const promptSet   = PROMPTS[new Date().getDay() % PROMPTS.length];
   const affirmation = AFFIRMATIONS[new Date().getDay() % AFFIRMATIONS.length];
+
+  const gratitude = useGratitudeEntries();
 
   const [entries,   setEntries]   = useState(["", "", ""]);
   const [submitted, setSubmitted] = useState(false);
   const [focused,   setFocused]   = useState(-1);
-  const [streak,    setStreak]    = useState(3);
+  const [isSaving,  setIsSaving]  = useState(false);
+
+  // Pre-fill today's entry once the initial fetch completes.
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (gratitude.loading || hydratedRef.current) return;
+    const todaysEntry = gratitude.getTodaysEntry();
+    if (todaysEntry) {
+      setEntries([todaysEntry.item_1, todaysEntry.item_2, todaysEntry.item_3]);
+    }
+    hydratedRef.current = true;
+  }, [gratitude.loading]);
 
   const checkScale  = useSharedValue(0);
   const headerScale = useSharedValue(1);
@@ -71,18 +86,30 @@ export default function GratitudeScreen() {
   const filledCount = entries.filter((e) => e.trim().length > 0).length;
   const allFilled   = filledCount === 3;
 
-  const handleSubmit = () => {
-    if (!allFilled) return;
-    checkScale.value = withSequence(
-      withTiming(1.2, { duration: 100 }),
-      withTiming(1, { duration: 100 })
-    );
-    setSubmitted(true);
-    setStreak((s) => s + 1);
+  const handleSubmit = async () => {
+    if (!allFilled || isSaving) return;
+    setIsSaving(true);
+
+    const todaysEntry = gratitude.getTodaysEntry();
+    const ok = todaysEntry
+      ? await gratitude.updateEntry(todaysEntry.id, [entries[0], entries[1], entries[2]])
+      : await gratitude.addEntry([entries[0], entries[1], entries[2]]);
+
+    setIsSaving(false);
+
+    if (ok) {
+      checkScale.value = withSequence(
+        withTiming(1.2, { duration: 100 }),
+        withTiming(1, { duration: 100 })
+      );
+      setSubmitted(true);
+    }
   };
 
   const checkStyle  = useAnimatedStyle(() => ({ transform: [{ scale: checkScale.value }] }));
   const headerStyle = useAnimatedStyle(() => ({ transform: [{ scale: headerScale.value }] }));
+
+  const streak = gratitude.getStreak();
 
   if (submitted) {
     return (
@@ -160,7 +187,9 @@ export default function GratitudeScreen() {
         <Animated.View entering={FadeInDown.delay(80)} style={styles.streakRow}>
           <View style={styles.streakPill}>
             <Text style={{ fontSize: 14 }}>🔥</Text>
-            <Text style={styles.streakPillText}>{streak} day streak</Text>
+            <Text style={styles.streakPillText}>
+              {gratitude.loading ? "—" : `${streak} day streak`}
+            </Text>
           </View>
         </Animated.View>
       </LinearGradient>
@@ -266,23 +295,34 @@ export default function GratitudeScreen() {
             </ScrollView>
           </Animated.View>
 
+          {/* Save error */}
+          {gratitude.error && !isSaving ? (
+            <Text style={styles.saveError}>{gratitude.error}</Text>
+          ) : null}
+
           {/* Submit */}
           <Animated.View entering={FadeInUp.delay(480)} style={styles.submitWrapper}>
             <TouchableOpacity
               onPress={handleSubmit}
               activeOpacity={allFilled ? 0.88 : 1}
-              style={[styles.submitBtnOuter, !allFilled && { opacity: 0.5 }]}
+              style={[styles.submitBtnOuter, (!allFilled || isSaving) && { opacity: 0.5 }]}
             >
               <LinearGradient
                 colors={allFilled ? ["#6C63FF", "#8B5CF6"] : ["#9B92C4", "#9B92C4"]}
                 style={styles.submitBtn}
               >
-                <Animated.View style={checkStyle}>
-                  <Feather name={allFilled ? "heart" : "lock"} size={20} color="#fff" />
-                </Animated.View>
-                <Text style={styles.submitText}>
-                  {allFilled ? "Complete Practice" : `${3 - filledCount} more to go`}
-                </Text>
+                {isSaving ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <>
+                    <Animated.View style={checkStyle}>
+                      <Feather name={allFilled ? "heart" : "lock"} size={20} color="#fff" />
+                    </Animated.View>
+                    <Text style={styles.submitText}>
+                      {allFilled ? "Complete Practice" : `${3 - filledCount} more to go`}
+                    </Text>
+                  </>
+                )}
               </LinearGradient>
             </TouchableOpacity>
           </Animated.View>
@@ -327,6 +367,7 @@ const styles = StyleSheet.create({
   inspirationRow: { gap: 8, paddingRight: 20 },
   inspirationChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 0.5 },
   inspirationChipText: { fontSize: 13, fontWeight: "500" },
+  saveError: { color: "#FF4D4D", fontSize: 13, textAlign: "center", marginBottom: 8 },
   submitWrapper: { marginTop: 24 },
   submitBtnOuter: { borderRadius: 24, overflow: "hidden" },
   submitBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 18 },
