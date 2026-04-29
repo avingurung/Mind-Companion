@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useEffect } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,8 @@ import {
   ScrollView,
   Dimensions,
   KeyboardAvoidingView,
+  Modal,
+  ActivityIndicator,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
@@ -28,6 +30,8 @@ import Animated, {
   FadeInDown,
 } from "react-native-reanimated";
 import { useColors } from "@/hooks/useColors";
+import { useChatMessages } from "@/hooks/useChatMessages";
+import type { ChatMessage } from "@/types/database";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -35,7 +39,7 @@ type Message = {
   id: string;
   role: "user" | "assistant";
   content: string;
-  timestamp: Date;
+  timestamp: Date | string;
 };
 
 const SUGGESTIONS = [
@@ -48,11 +52,15 @@ const SUGGESTIONS = [
 ];
 
 const STARTER: Message = {
-  id: "0",
+  id: "starter",
   role: "assistant",
   content: "Hi! I am MindMate. How are you feeling today? 💜",
   timestamp: new Date(),
 };
+
+function toMessage(cm: ChatMessage): Message {
+  return { id: cm.id, role: cm.role, content: cm.content, timestamp: cm.created_at };
+}
 
 function getAIResponse(msg: string): string {
   const t = msg.toLowerCase();
@@ -89,8 +97,9 @@ function getAIResponse(msg: string): string {
   return "Thank you for trusting me with that. Your feelings are always valid here, no matter what. 💜\n\nI'm fully present with you. Would you like to try a calming exercise together, or would you prefer to keep talking? There's no rush — I'm listening.";
 }
 
-function formatTime(date: Date): string {
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function formatTime(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
 function TypingDots() {
@@ -98,7 +107,7 @@ function TypingDots() {
   const dot2 = useSharedValue(0);
   const dot3 = useSharedValue(0);
 
-  useEffect(() => {
+  React.useEffect(() => {
     const bounce = (sv: typeof dot1, delay: number) => {
       sv.value = withDelay(delay, withRepeat(
         withSequence(
@@ -169,13 +178,20 @@ function MessageBubble({ message, colors }: { message: Message; colors: ReturnTy
 }
 
 export default function ChatScreen() {
-  const colors      = useColors();
-  const insets      = useSafeAreaInsets();
-  const [messages, setMessages]           = useState<Message[]>([STARTER]);
-  const [input, setInput]                 = useState("");
-  const [isLoading, setIsLoading]         = useState(false);
-  const [showSuggestions, setShowSuggestions] = useState(true);
-  const [inputFocused, setInputFocused]   = useState(false);
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const chat   = useChatMessages();
+  const { addMessage, clearHistory } = chat;
+
+  const [input, setInput]                         = useState("");
+  const [isSending, setIsSending]                 = useState(false);
+  const [inputFocused, setInputFocused]           = useState(false);
+  const [optimisticUserMsg, setOptimisticUserMsg] = useState<Message | null>(null);
+  const [failedMessages, setFailedMessages]       = useState<Message[]>([]);
+  const [showFailedToast, setShowFailedToast]     = useState(false);
+  const [showClearModal, setShowClearModal]       = useState(false);
+  const [isClearing, setIsClearing]               = useState(false);
+
   const flatListRef = useRef<FlatList>(null);
 
   const topPadding  = Platform.OS === "web" ? 67 : insets.top;
@@ -184,39 +200,79 @@ export default function ChatScreen() {
   const sendBtnScale = useSharedValue(1);
   const sendBtnStyle = useAnimatedStyle(() => ({ transform: [{ scale: sendBtnScale.value }] }));
 
+  // ── Display state ────────────────────────────────────────────────────────────
+  // Combine DB messages with any optimistic/failed local messages.
+  const dbMessages = chat.messages.map(toMessage);
+  const listData: Message[] = [
+    ...dbMessages,
+    ...failedMessages,
+    ...(optimisticUserMsg ? [optimisticUserMsg] : []),
+  ];
+  const showStarter     = listData.length === 0 && !chat.loading && !chat.error;
+  const finalListData   = showStarter ? [STARTER] : listData;
+  const showSuggestions = showStarter && !isSending;
+
+  // ── Helpers ──────────────────────────────────────────────────────────────────
   const scrollToBottom = useCallback(() => {
     setTimeout(() => { flatListRef.current?.scrollToEnd({ animated: true }); }, 80);
   }, []);
 
-  const sendMessage = useCallback((text?: string) => {
+  // ── Send ─────────────────────────────────────────────────────────────────────
+  const sendMessage = useCallback(async (text?: string) => {
     const content = (text ?? input).trim();
-    if (!content || isLoading) return;
+    if (!content || isSending) return;
 
     sendBtnScale.value = withSequence(withTiming(0.85, { duration: 80 }), withTiming(1, { duration: 100 }));
 
-    const userMsg: Message = { id: Date.now().toString(), role: "user", content, timestamp: new Date() };
-    setMessages((prev) => [...prev, userMsg]);
+    // Show optimistic user bubble immediately
+    const optimistic: Message = { id: `pending-${Date.now()}`, role: "user", content, timestamp: new Date() };
+    setOptimisticUserMsg(optimistic);
     setInput("");
-    setShowSuggestions(false);
-    setIsLoading(true);
+    setIsSending(true);
+    scrollToBottom();
+
+    const saved = await addMessage("user", content);
+    setOptimisticUserMsg(null); // hook now has the real row (or nothing on failure)
+
+    if (!saved) {
+      // Keep the message visible as a "failed" entry so user can retry
+      setFailedMessages((prev) => [...prev, optimistic]);
+      setShowFailedToast(true);
+      setTimeout(() => setShowFailedToast(false), 3000);
+      setIsSending(false);
+      return;
+    }
     scrollToBottom();
 
     const delay = 900 + Math.random() * 600;
-    setTimeout(() => {
+    setTimeout(async () => {
       const reply = getAIResponse(content);
-      setMessages((prev) => [...prev, { id: (Date.now() + 1).toString(), role: "assistant", content: reply, timestamp: new Date() }]);
-      setIsLoading(false);
+      await addMessage("assistant", reply);
+      setIsSending(false);
       scrollToBottom();
     }, delay);
-  }, [input, isLoading, scrollToBottom]);
+  }, [input, isSending, addMessage, scrollToBottom]);
 
   const handleSuggestion = useCallback((s: string) => {
     sendMessage(s);
   }, [sendMessage]);
 
+  // ── Clear chat ───────────────────────────────────────────────────────────────
+  const handleClearConfirm = useCallback(async () => {
+    setIsClearing(true);
+    const ok = await clearHistory();
+    setIsClearing(false);
+    setShowClearModal(false);
+    if (ok) {
+      setFailedMessages([]);
+      setOptimisticUserMsg(null);
+    }
+  }, [clearHistory]);
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Header */}
+
+      {/* ── Header ──────────────────────────────────────────────────────────── */}
       <LinearGradient
         colors={["#1A1838", "#201E42"]}
         start={{ x: 0, y: 0 }}
@@ -243,53 +299,68 @@ export default function ChatScreen() {
 
         <TouchableOpacity
           style={styles.headerAction}
-          onPress={() => {
-            setMessages([STARTER]);
-            setShowSuggestions(true);
-          }}
+          onPress={() => setShowClearModal(true)}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
           <Feather name="rotate-ccw" size={16} color="rgba(255,255,255,0.85)" />
         </TouchableOpacity>
       </LinearGradient>
 
+      {/* ── Error banner ────────────────────────────────────────────────────── */}
+      {chat.error && (
+        <View style={styles.errorBanner}>
+          <Feather name="alert-circle" size={14} color="#F87171" />
+          <Text style={styles.errorText} numberOfLines={1}>Couldn't load messages</Text>
+          <TouchableOpacity onPress={() => chat.refetch()} style={styles.retryBtn}>
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={0}>
 
-        {/* Message list */}
-        <FlatList
-          ref={flatListRef}
-          data={messages}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <MessageBubble message={item} colors={colors} />}
-          contentContainerStyle={[styles.messageList, { paddingBottom: 12 }]}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          onContentSizeChange={scrollToBottom}
-          ListHeaderComponent={
-            showSuggestions && messages.length === 1 ? (
-              <Animated.View entering={FadeInDown.delay(200)} style={styles.welcomeCard}>
-                <View style={styles.welcomeCardInner}>
-                  <Text style={styles.welcomeCardTitle}>How can I help? 💜</Text>
-                  <Text style={styles.welcomeCardSub}>I'm here to listen, support, and guide you through whatever you're feeling.</Text>
-                </View>
-              </Animated.View>
-            ) : null
-          }
-          ListFooterComponent={
-            isLoading ? (
-              <Animated.View entering={FadeInLeft.duration(200)} style={[styles.messageRow, styles.assistantRow]}>
-                <LinearGradient colors={["#6C63FF", "#9B5CF6"]} style={styles.aiAvatar}>
-                  <Text style={{ fontSize: 14 }}>💜</Text>
-                </LinearGradient>
-                <View style={[styles.bubble, styles.aiBubble, { paddingVertical: 16, paddingHorizontal: 18 }]}>
-                  <TypingDots />
-                </View>
-              </Animated.View>
-            ) : null
-          }
-        />
+        {/* ── Message list / loading ───────────────────────────────────────── */}
+        {chat.loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#A78BFA" />
+            <Text style={styles.loadingText}>Loading messages…</Text>
+          </View>
+        ) : (
+          <FlatList
+            ref={flatListRef}
+            data={finalListData}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => <MessageBubble message={item} colors={colors} />}
+            contentContainerStyle={[styles.messageList, { paddingBottom: 12 }]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            onContentSizeChange={scrollToBottom}
+            ListHeaderComponent={
+              showSuggestions && finalListData.length === 1 ? (
+                <Animated.View entering={FadeInDown.delay(200)} style={styles.welcomeCard}>
+                  <View style={styles.welcomeCardInner}>
+                    <Text style={styles.welcomeCardTitle}>How can I help? 💜</Text>
+                    <Text style={styles.welcomeCardSub}>I'm here to listen, support, and guide you through whatever you're feeling.</Text>
+                  </View>
+                </Animated.View>
+              ) : null
+            }
+            ListFooterComponent={
+              isSending ? (
+                <Animated.View entering={FadeInLeft.duration(200)} style={[styles.messageRow, styles.assistantRow]}>
+                  <LinearGradient colors={["#6C63FF", "#9B5CF6"]} style={styles.aiAvatar}>
+                    <Text style={{ fontSize: 14 }}>💜</Text>
+                  </LinearGradient>
+                  <View style={[styles.bubble, styles.aiBubble, { paddingVertical: 16, paddingHorizontal: 18 }]}>
+                    <TypingDots />
+                  </View>
+                </Animated.View>
+              ) : null
+            }
+          />
+        )}
 
-        {/* Suggestion chips */}
+        {/* ── Suggestion chips ────────────────────────────────────────────── */}
         {showSuggestions && (
           <Animated.View entering={FadeInUp.delay(100)} style={styles.suggestionsOuter}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestionsScroll}>
@@ -308,7 +379,15 @@ export default function ChatScreen() {
           </Animated.View>
         )}
 
-        {/* Input bar */}
+        {/* ── Failed-to-send toast ─────────────────────────────────────────── */}
+        {showFailedToast && (
+          <Animated.View entering={FadeInUp.duration(200)} style={styles.failedToast}>
+            <Feather name="wifi-off" size={13} color="#F87171" />
+            <Text style={styles.failedToastText}>Failed to send — check your connection</Text>
+          </Animated.View>
+        )}
+
+        {/* ── Input bar ───────────────────────────────────────────────────── */}
         <View style={[
           styles.inputBar,
           inputFocused && { borderTopColor: "rgba(108,99,255,0.4)" },
@@ -332,20 +411,62 @@ export default function ChatScreen() {
           <Animated.View style={sendBtnStyle}>
             <TouchableOpacity
               onPress={() => sendMessage()}
-              disabled={!input.trim() || isLoading}
+              disabled={!input.trim() || isSending}
               activeOpacity={0.85}
             >
               <LinearGradient
-                colors={input.trim() && !isLoading ? ["#6C63FF", "#8B5CF6"] : ["rgba(255,255,255,0.08)", "rgba(255,255,255,0.08)"]}
+                colors={input.trim() && !isSending ? ["#6C63FF", "#8B5CF6"] : ["rgba(255,255,255,0.08)", "rgba(255,255,255,0.08)"]}
                 style={styles.sendBtn}
               >
-                <Feather name="send" size={17} color={input.trim() && !isLoading ? "#fff" : "rgba(167,139,250,0.4)"} />
+                <Feather name="send" size={17} color={input.trim() && !isSending ? "#fff" : "rgba(167,139,250,0.4)"} />
               </LinearGradient>
             </TouchableOpacity>
           </Animated.View>
         </View>
 
       </KeyboardAvoidingView>
+
+      {/* ── Clear-chat confirmation modal ─────────────────────────────────── */}
+      <Modal
+        visible={showClearModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowClearModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Animated.View entering={FadeInDown.duration(220)} style={styles.modalCard}>
+            <LinearGradient colors={["#201E42", "#1A1838"]} style={styles.modalInner}>
+              <View style={styles.modalIconWrap}>
+                <Feather name="rotate-ccw" size={22} color="#A78BFA" />
+              </View>
+              <Text style={styles.modalTitle}>Clear Chat History?</Text>
+              <Text style={styles.modalBody}>
+                All messages will be permanently deleted and cannot be recovered.
+              </Text>
+              <View style={styles.modalActions}>
+                <TouchableOpacity
+                  style={styles.modalCancelBtn}
+                  onPress={() => setShowClearModal(false)}
+                  disabled={isClearing}
+                >
+                  <Text style={styles.modalCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.modalConfirmBtn}
+                  onPress={handleClearConfirm}
+                  disabled={isClearing}
+                >
+                  {isClearing
+                    ? <ActivityIndicator size="small" color="#fff" />
+                    : <Text style={styles.modalConfirmText}>Clear All</Text>
+                  }
+                </TouchableOpacity>
+              </View>
+            </LinearGradient>
+          </Animated.View>
+        </View>
+      </Modal>
+
     </View>
   );
 }
@@ -427,6 +548,66 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // ── Loading ────────────────────────────────────────────────────────────────
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 14,
+  },
+  loadingText: {
+    color: "rgba(167,139,250,0.6)",
+    fontSize: 14,
+  },
+  // ── Error banner ───────────────────────────────────────────────────────────
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: "rgba(248,113,113,0.1)",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(248,113,113,0.2)",
+  },
+  errorText: {
+    flex: 1,
+    color: "#F87171",
+    fontSize: 13,
+  },
+  retryBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 10,
+    backgroundColor: "rgba(248,113,113,0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(248,113,113,0.3)",
+  },
+  retryText: {
+    color: "#F87171",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  // ── Failed toast ───────────────────────────────────────────────────────────
+  failedToast: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginHorizontal: 16,
+    marginBottom: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 12,
+    backgroundColor: "rgba(248,113,113,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(248,113,113,0.25)",
+  },
+  failedToastText: {
+    color: "#F87171",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  // ── Messages ───────────────────────────────────────────────────────────────
   messageList: {
     paddingHorizontal: 16,
     paddingTop: 16,
@@ -525,6 +706,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: "#A78BFA",
   },
+  // ── Suggestions ────────────────────────────────────────────────────────────
   suggestionsOuter: {
     borderTopWidth: 1,
     borderTopColor: "rgba(167,139,250,0.15)",
@@ -553,6 +735,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
   },
+  // ── Input bar ──────────────────────────────────────────────────────────────
   inputBar: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -584,5 +767,82 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     alignItems: "center",
     justifyContent: "center",
+  },
+  // ── Clear-chat modal ───────────────────────────────────────────────────────
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.65)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 32,
+  },
+  modalCard: {
+    width: "100%",
+    borderRadius: 24,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(167,139,250,0.2)",
+  },
+  modalInner: {
+    padding: 28,
+    alignItems: "center",
+    gap: 10,
+  },
+  modalIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "rgba(167,139,250,0.15)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  modalTitle: {
+    color: "#E8E4FF",
+    fontSize: 18,
+    fontWeight: "800",
+    letterSpacing: -0.3,
+    textAlign: "center",
+  },
+  modalBody: {
+    color: "rgba(196,181,253,0.7)",
+    fontSize: 14,
+    textAlign: "center",
+    lineHeight: 21,
+    marginBottom: 6,
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 12,
+    width: "100%",
+    marginTop: 4,
+  },
+  modalCancelBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(167,139,250,0.2)",
+    alignItems: "center",
+  },
+  modalCancelText: {
+    color: "#C4B5FD",
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  modalConfirmBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 16,
+    backgroundColor: "#6C63FF",
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 46,
+  },
+  modalConfirmText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "700",
   },
 });
