@@ -9,7 +9,6 @@ import {
   Platform,
   Alert,
   Dimensions,
-  ActivityIndicator,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
@@ -19,7 +18,7 @@ import { router } from "expo-router";
 import { useTheme } from "@/hooks/useColors";
 import { useProfile } from "@/hooks/useProfile";
 import { supabase } from "@/lib/supabase";
-import { Button, Chip } from "@/components/ui";
+import { Button, IconButton, Chip } from "@/components/ui";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -160,23 +159,23 @@ export default function EditProfileScreen() {
         <View style={styles.headerDecor2} />
 
         <View style={styles.headerTop}>
-          <TouchableOpacity
+          <IconButton
+            icon={<Feather name="arrow-left" size={20} color="#fff" />}
             onPress={() => router.back()}
-            style={styles.backBtn}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          >
-            <Feather name="arrow-left" size={20} color="#fff" />
-          </TouchableOpacity>
+            variant="white"
+            size="md"
+            accessibilityLabel="Go back"
+          />
           <Text style={styles.headerTitle}>Edit Profile</Text>
-          <TouchableOpacity onPress={handleSave} style={styles.saveBtn} activeOpacity={0.85} disabled={isSaving}>
-            {isSaving ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : saved ? (
-              <Feather name="check" size={16} color={colors.primary} />
-            ) : (
-              <Text style={[styles.saveBtnText, { color: colors.primary }]}>Save</Text>
-            )}
-          </TouchableOpacity>
+          <Button
+            label={saved ? "Saved!" : "Save"}
+            onPress={handleSave}
+            variant="white"
+            size="sm"
+            loading={isSaving}
+            disabled={isSaving}
+            leftIcon={saved && !isSaving ? <Feather name="check" size={14} color={colors.primary} /> : undefined}
+          />
         </View>
 
         {/* Avatar section in header */}
@@ -381,33 +380,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 24,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.18)",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
-  },
   headerTitle: {
     color: "#fff",
     fontSize: 18,
     fontWeight: "800",
     letterSpacing: -0.3,
-  },
-  saveBtn: {
-    backgroundColor: "#fff",
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: 20,
-    minWidth: 60,
-    alignItems: "center",
-  },
-  saveBtnText: {
-    fontSize: 14,
-    fontWeight: "800",
   },
   avatarSection: {
     alignItems: "center",

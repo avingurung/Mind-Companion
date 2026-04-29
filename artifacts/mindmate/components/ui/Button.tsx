@@ -16,7 +16,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useTheme } from "@/hooks/useColors";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "outline" | "link";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "outline" | "link" | "white";
 type ButtonSize = "sm" | "md" | "lg";
 
 interface ButtonProps {
@@ -101,6 +101,8 @@ export function Button({
         return { backgroundColor: "transparent", borderWidth: 1.5, borderColor: colors.border, borderRadius: buttonRadius };
       case "destructive":
         return { backgroundColor: colors.error, borderRadius: buttonRadius };
+      case "white":
+        return { backgroundColor: "rgba(255,255,255,0.95)", borderRadius: buttonRadius };
       case "link":
         return { backgroundColor: "transparent", paddingHorizontal: 0, paddingVertical: 0 };
     }
@@ -117,6 +119,8 @@ export function Button({
       case "outline":
         return { color: accent };
       case "link":
+        return { color: accent };
+      case "white":
         return { color: accent };
     }
   };
