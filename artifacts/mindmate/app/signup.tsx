@@ -49,14 +49,20 @@ export default function SignupScreen() {
       password,
       options: { data: { display_name: name.trim() } },
     });
-    setLoading(false);
     if (error) {
+      setLoading(false);
       Alert.alert("Sign Up Failed", error.message);
       return;
     }
     if (data.session) {
+      // Trigger creates the profile row with no display_name; set it here.
+      await supabase
+        .from("profiles")
+        .upsert({ id: data.session.user.id, display_name: name.trim() });
+      setLoading(false);
       router.replace("/(tabs)");
     } else {
+      setLoading(false);
       Alert.alert(
         "Check Your Email",
         "We sent a confirmation link to " + email.trim() + ". Tap it to activate your account, then sign in.",
