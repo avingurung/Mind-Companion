@@ -13,7 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useTheme } from "@/hooks/useColors";
 
-type CardVariant = "default" | "elevated" | "ghost" | "gradient" | "tinted";
+type CardVariant = "default" | "elevated" | "ghost" | "gradient" | "tinted" | "danger";
 
 interface CardProps {
   children: React.ReactNode;
@@ -84,8 +84,12 @@ export function Card({
           ...shadows.md,
         };
       case "ghost":
+        return { backgroundColor: colors.primaryLight };
+      case "danger":
         return {
-          backgroundColor: colors.primaryLight,
+          backgroundColor: colors.error + "0D",
+          borderWidth: 1,
+          borderColor: colors.error + "22",
         };
       case "gradient":
       case "tinted":

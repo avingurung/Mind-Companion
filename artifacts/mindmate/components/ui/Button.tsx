@@ -16,7 +16,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useTheme } from "@/hooks/useColors";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "outline";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "outline" | "link";
 type ButtonSize = "sm" | "md" | "lg";
 
 interface ButtonProps {
@@ -32,6 +32,8 @@ interface ButtonProps {
   labelStyle?: TextStyle;
   fullWidth?: boolean;
   haptic?: boolean;
+  /** Override the accent color for dynamic-color buttons (e.g. mood-colored Save button) */
+  color?: string;
 }
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
@@ -49,6 +51,7 @@ export function Button({
   labelStyle,
   fullWidth = false,
   haptic = true,
+  color,
 }: ButtonProps) {
   const { colors, radius, shadows, typography } = useTheme();
   const scale = useSharedValue(1);
@@ -69,9 +72,12 @@ export function Button({
 
   const sizeStyles: Record<ButtonSize, { paddingVertical: number; paddingHorizontal: number; minHeight: number }> = {
     sm: { paddingVertical: 9,  paddingHorizontal: 16, minHeight: 36 },
-    md: { paddingVertical: 13, paddingHorizontal: 22, minHeight: 48 },
+    md: { paddingVertical: 14, paddingHorizontal: 24, minHeight: 50 },
     lg: { paddingVertical: 17, paddingHorizontal: 28, minHeight: 56 },
   };
+
+  // sm stays full-pill for inline action chips; md/lg use the app's standard rounded-rect
+  const buttonRadius = size === "sm" ? radius.full : radius.lg;
 
   const textSizes: Record<ButtonSize, TextStyle> = {
     sm: { ...typography.textPresets.label, fontSize: 13 },
@@ -81,36 +87,22 @@ export function Button({
 
   const isDisabled = disabled || loading;
 
+  const accent = color ?? colors.primary;
+
   const variantContainer = (): ViewStyle => {
     switch (variant) {
       case "primary":
-        return {
-          ...shadows.primaryGlow,
-          backgroundColor: colors.primary,
-          borderRadius: radius.full,
-        };
+        return { ...shadows.primaryGlow, backgroundColor: accent, borderRadius: buttonRadius };
       case "secondary":
-        return {
-          backgroundColor: colors.primaryLight,
-          borderRadius: radius.full,
-        };
+        return { backgroundColor: colors.primaryLight, borderRadius: buttonRadius };
       case "ghost":
-        return {
-          backgroundColor: "transparent",
-          borderRadius: radius.full,
-        };
+        return { backgroundColor: "transparent", borderRadius: buttonRadius };
       case "outline":
-        return {
-          backgroundColor: "transparent",
-          borderWidth: 1.5,
-          borderColor: colors.border,
-          borderRadius: radius.full,
-        };
+        return { backgroundColor: "transparent", borderWidth: 1.5, borderColor: colors.border, borderRadius: buttonRadius };
       case "destructive":
-        return {
-          backgroundColor: colors.error,
-          borderRadius: radius.full,
-        };
+        return { backgroundColor: colors.error, borderRadius: buttonRadius };
+      case "link":
+        return { backgroundColor: "transparent", paddingHorizontal: 0, paddingVertical: 0 };
     }
   };
 
@@ -120,10 +112,12 @@ export function Button({
       case "destructive":
         return { color: "#FFFFFF" };
       case "secondary":
-        return { color: colors.primary };
+        return { color: accent };
       case "ghost":
       case "outline":
-        return { color: colors.primary };
+        return { color: accent };
+      case "link":
+        return { color: accent };
     }
   };
 
@@ -138,15 +132,10 @@ export function Button({
         style={[animStyle, fullWidth && { width: "100%" }, style]}
       >
         <LinearGradient
-          colors={[colors.primary, colors.accent]}
+          colors={[accent, colors.accent]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
-          style={[
-            styles.base,
-            sizeStyles[size],
-            { borderRadius: radius.full },
-            isDisabled && styles.disabled,
-          ]}
+          style={[styles.base, sizeStyles[size], { borderRadius: buttonRadius }, isDisabled && styles.disabled]}
         >
           {loading ? (
             <ActivityIndicator size="small" color="#FFF" />
@@ -158,6 +147,19 @@ export function Button({
             </>
           )}
         </LinearGradient>
+      </AnimatedTouchable>
+    );
+  }
+
+  if (variant === "link") {
+    return (
+      <AnimatedTouchable
+        activeOpacity={0.7}
+        disabled={isDisabled}
+        onPress={handlePress}
+        style={[animStyle, isDisabled && styles.disabled, style]}
+      >
+        <Text style={[textSizes[size], variantLabel(), labelStyle]}>{label}</Text>
       </AnimatedTouchable>
     );
   }
@@ -180,7 +182,7 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={variant === "destructive" ? "#FFF" : colors.primary} />
+        <ActivityIndicator size="small" color={variant === "destructive" ? "#FFF" : accent} />
       ) : (
         <>
           {leftIcon && <View style={styles.iconLeft}>{leftIcon}</View>}

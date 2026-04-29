@@ -5,10 +5,8 @@ import { shadows } from "@/constants/shadows";
 import { textPresets, fontSize, fontWeight } from "@/constants/typography";
 
 export function useColors() {
-  const palette = (colors as Record<string, typeof colors.light>).dark;
-
   return {
-    ...palette,
+    ...colors.dark,
     // Keep legacy `radius` scalar (used by old screens as colors.radius)
     radius: colors.radius,
   };
@@ -16,7 +14,7 @@ export function useColors() {
 
 /** Returns the full design-system theme (colors + spacing + radius + shadows + typography). */
 export function useTheme() {
-  const palette = (colors as Record<string, typeof colors.light>).dark;
+  const palette = colors.dark;
 
   return {
     colors: { ...palette, radius: colors.radius },
