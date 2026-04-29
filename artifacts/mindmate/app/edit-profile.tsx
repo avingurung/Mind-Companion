@@ -14,22 +14,15 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, {
-  FadeInDown,
-  FadeInUp,
-  useSharedValue,
-  useAnimatedStyle,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { router } from "expo-router";
-import { useColors } from "@/hooks/useColors";
+import { useTheme } from "@/hooks/useColors";
 import { useProfile } from "@/hooks/useProfile";
 import { supabase } from "@/lib/supabase";
+import { Button, Chip } from "@/components/ui";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-// ─── Avatar options ───────────────────────────────────────────────────────────
 const AVATARS = ["🧠", "🌸", "🌙", "⭐", "🦋", "🌊", "🔮", "🌿", "💫", "🎯", "🦄", "🌈"];
 
 const MOODS_GOALS = [
@@ -43,7 +36,6 @@ const MOODS_GOALS = [
   "Be more mindful",
 ];
 
-// ─── Input field ──────────────────────────────────────────────────────────────
 function InputField({
   label, value, onChangeText, placeholder, icon, iconColor, multiline, keyboardType, delay, editable = true,
 }: {
@@ -51,7 +43,7 @@ function InputField({
   placeholder: string; icon: string; iconColor: string;
   multiline?: boolean; keyboardType?: any; delay?: number; editable?: boolean;
 }) {
-  const colors   = useColors();
+  const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
 
   return (
@@ -59,7 +51,7 @@ function InputField({
       <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{label}</Text>
       <View style={[
         styles.fieldContainer,
-        { backgroundColor: colors.card, borderColor: focused ? "#6C63FF" : colors.border },
+        { backgroundColor: colors.card, borderColor: focused ? colors.primary : colors.border },
         focused && editable && { borderWidth: 1.5 },
         !editable && { opacity: 0.6 },
       ]}>
@@ -92,36 +84,8 @@ function InputField({
   );
 }
 
-// ─── Goal pill ────────────────────────────────────────────────────────────────
-function GoalPill({ text, selected, onPress }: { text: string; selected: boolean; onPress: () => void }) {
-  const colors = useColors();
-  const scale  = useSharedValue(1);
-  const style  = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-
-  return (
-    <Animated.View style={style}>
-      <TouchableOpacity
-        onPressIn={() => { scale.value = withTiming(0.94, { duration: 100 }); }}
-        onPressOut={() => { scale.value = withTiming(1, { duration: 100 }); }}
-        onPress={() => { onPress(); }}
-        activeOpacity={1}
-        style={[
-          styles.goalPill,
-          selected
-            ? { backgroundColor: "#6C63FF20", borderColor: "#6C63FF", borderWidth: 1.5 }
-            : { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 0.5 },
-        ]}
-      >
-        {selected && <Feather name="check" size={12} color="#6C63FF" />}
-        <Text style={[styles.goalText, { color: selected ? "#6C63FF" : colors.mutedForeground }]}>{text}</Text>
-      </TouchableOpacity>
-    </Animated.View>
-  );
-}
-
-// ─── Main screen ──────────────────────────────────────────────────────────────
 export default function EditProfileScreen() {
-  const colors  = useColors();
+  const { colors } = useTheme();
   const insets  = useSafeAreaInsets();
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
@@ -140,7 +104,6 @@ export default function EditProfileScreen() {
   const [isSaving,       setIsSaving]       = useState(false);
   const hydratedRef = useRef(false);
 
-  // Pre-fill name and avatar from Supabase once the profile loads.
   useEffect(() => {
     if (profileLoading || hydratedRef.current) return;
     if (profile) {
@@ -150,15 +113,11 @@ export default function EditProfileScreen() {
     hydratedRef.current = true;
   }, [profileLoading, profile]);
 
-  // Fetch the auth email (read-only — cannot change from this screen).
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setEmail(data.user?.email ?? "");
     });
   }, []);
-
-  const saveScale  = useSharedValue(1);
-  const saveStyle  = useAnimatedStyle(() => ({ transform: [{ scale: saveScale.value }] }));
 
   const toggleGoal = (goal: string) => {
     setGoals((prev) =>
@@ -180,10 +139,6 @@ export default function EditProfileScreen() {
       return;
     }
 
-    saveScale.value = withSequence(
-      withTiming(0.93, { duration: 80 }),
-      withTiming(1, { duration: 100 })
-    );
     setSaved(true);
     setTimeout(() => {
       setSaved(false);
@@ -213,30 +168,28 @@ export default function EditProfileScreen() {
             <Feather name="arrow-left" size={20} color="#fff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Edit Profile</Text>
-          <Animated.View style={saveStyle}>
-            <TouchableOpacity onPress={handleSave} style={styles.saveBtn} activeOpacity={0.85} disabled={isSaving}>
-              {isSaving ? (
-                <ActivityIndicator size="small" color="#6C63FF" />
-              ) : saved ? (
-                <Feather name="check" size={16} color="#6C63FF" />
-              ) : (
-                <Text style={styles.saveBtnText}>Save</Text>
-              )}
-            </TouchableOpacity>
-          </Animated.View>
+          <TouchableOpacity onPress={handleSave} style={styles.saveBtn} activeOpacity={0.85} disabled={isSaving}>
+            {isSaving ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : saved ? (
+              <Feather name="check" size={16} color={colors.primary} />
+            ) : (
+              <Text style={[styles.saveBtnText, { color: colors.primary }]}>Save</Text>
+            )}
+          </TouchableOpacity>
         </View>
 
         {/* Avatar section in header */}
         <Animated.View entering={FadeInDown.delay(80)} style={styles.avatarSection}>
           <TouchableOpacity
             style={styles.avatarWrapper}
-            onPress={() => { setShowAvatars(!showAvatars); }}
+            onPress={() => setShowAvatars(!showAvatars)}
             activeOpacity={0.85}
           >
             <View style={styles.avatarCircle}>
               <Text style={styles.avatarEmoji}>{selectedAvatar}</Text>
             </View>
-            <View style={styles.avatarEditBadge}>
+            <View style={[styles.avatarEditBadge, { backgroundColor: colors.primary }]}>
               <Feather name="camera" size={12} color="#fff" />
             </View>
           </TouchableOpacity>
@@ -261,8 +214,9 @@ export default function EditProfileScreen() {
                   key={emoji}
                   style={[
                     styles.avatarOption,
-                    selectedAvatar === emoji && { backgroundColor: "#6C63FF20", borderColor: "#6C63FF", borderWidth: 2 },
-                    selectedAvatar !== emoji && { backgroundColor: colors.background, borderColor: colors.border, borderWidth: 1 },
+                    selectedAvatar === emoji
+                      ? { backgroundColor: colors.primary + "20", borderColor: colors.primary, borderWidth: 2 }
+                      : { backgroundColor: colors.background, borderColor: colors.border, borderWidth: 1 },
                   ]}
                   onPress={() => {
                     setSelectedAvatar(emoji);
@@ -296,16 +250,16 @@ export default function EditProfileScreen() {
 
         <Animated.View entering={FadeInDown.delay(260)} style={styles.goalsGrid}>
           {MOODS_GOALS.map((goal) => (
-            <GoalPill
+            <Chip
               key={goal}
-              text={goal}
+              label={goal}
               selected={goals.includes(goal)}
               onPress={() => toggleGoal(goal)}
             />
           ))}
         </Animated.View>
 
-        {/* Notification preferences */}
+        {/* Check-in Time */}
         <Animated.View entering={FadeInDown.delay(320)} style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Check-in Time</Text>
           <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>When do you prefer to check in?</Text>
@@ -324,17 +278,17 @@ export default function EditProfileScreen() {
                 key={item.label}
                 style={[
                   styles.timeCard,
-                  { backgroundColor: colors.card, borderColor: selected ? "#6C63FF" : colors.border },
-                  selected && { borderWidth: 1.5, backgroundColor: "#6C63FF12" },
+                  { backgroundColor: colors.card, borderColor: selected ? colors.primary : colors.border },
+                  selected && { borderWidth: 1.5, backgroundColor: colors.primary + "12" },
                 ]}
-                onPress={() => { setSelected(!selected); }}
+                onPress={() => setSelected(!selected)}
                 activeOpacity={0.85}
               >
                 <Text style={{ fontSize: 24, marginBottom: 6 }}>{item.emoji}</Text>
-                <Text style={[styles.timeLabel, { color: selected ? "#6C63FF" : colors.foreground }]}>{item.label}</Text>
-                <Text style={[styles.timeValue, { color: selected ? "#6C63FF" : colors.mutedForeground }]}>{item.time}</Text>
+                <Text style={[styles.timeLabel, { color: selected ? colors.primary : colors.foreground }]}>{item.label}</Text>
+                <Text style={[styles.timeValue, { color: selected ? colors.primary : colors.mutedForeground }]}>{item.time}</Text>
                 {selected && (
-                  <View style={styles.timeCheck}>
+                  <View style={[styles.timeCheck, { backgroundColor: colors.primary }]}>
                     <Feather name="check" size={10} color="#fff" />
                   </View>
                 )}
@@ -374,32 +328,22 @@ export default function EditProfileScreen() {
 
         {/* Save button */}
         <Animated.View entering={FadeInUp.delay(460)} style={styles.saveWrapper}>
-          <Animated.View style={saveStyle}>
-            <TouchableOpacity onPress={handleSave} activeOpacity={0.88} style={styles.saveBigWrapper} disabled={isSaving}>
-              <LinearGradient
-                colors={saved ? ["#22C55E", "#16A34A"] : ["#6C63FF", "#8B5CF6"]}
-                style={styles.saveBigBtn}
-              >
-                {isSaving ? (
-                  <ActivityIndicator color="#fff" />
-                ) : saved ? (
-                  <>
-                    <Feather name="check" size={20} color="#fff" />
-                    <Text style={styles.saveBigText}>Saved!</Text>
-                  </>
-                ) : (
-                  <>
-                    <Feather name="save" size={20} color="#fff" />
-                    <Text style={styles.saveBigText}>Save Changes</Text>
-                  </>
-                )}
-              </LinearGradient>
-            </TouchableOpacity>
-          </Animated.View>
-
-          <TouchableOpacity onPress={() => router.back()} style={styles.cancelBtn}>
-            <Text style={[styles.cancelText, { color: colors.mutedForeground }]}>Cancel</Text>
-          </TouchableOpacity>
+          <Button
+            label={saved ? "Saved!" : "Save Changes"}
+            onPress={handleSave}
+            variant="primary"
+            size="lg"
+            fullWidth
+            loading={isSaving}
+            disabled={isSaving}
+            leftIcon={!isSaving ? <Feather name={saved ? "check" : "save"} size={20} color="#fff" /> : undefined}
+          />
+          <Button
+            label="Cancel"
+            onPress={() => router.back()}
+            variant="link"
+            size="md"
+          />
         </Animated.View>
 
       </ScrollView>
@@ -407,7 +351,6 @@ export default function EditProfileScreen() {
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 20,
@@ -463,7 +406,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   saveBtnText: {
-    color: "#6C63FF",
     fontSize: 14,
     fontWeight: "800",
   },
@@ -492,7 +434,6 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#6C63FF",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
@@ -580,15 +521,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
-  goalPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 22,
-  },
-  goalText: { fontSize: 13, fontWeight: "600" },
   timeGrid: {
     flexDirection: "row",
     gap: 10,
@@ -610,7 +542,6 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: "#6C63FF",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -640,19 +571,4 @@ const styles = StyleSheet.create({
     gap: 12,
     alignItems: "center",
   },
-  saveBigWrapper: {
-    width: SCREEN_WIDTH - 40,
-    borderRadius: 26,
-    overflow: "hidden",
-  },
-  saveBigBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingVertical: 18,
-  },
-  saveBigText: { color: "#fff", fontSize: 17, fontWeight: "800", letterSpacing: -0.3 },
-  cancelBtn: { paddingVertical: 10 },
-  cancelText: { fontSize: 15, fontWeight: "500" },
 });

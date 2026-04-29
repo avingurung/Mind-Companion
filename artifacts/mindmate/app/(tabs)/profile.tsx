@@ -7,26 +7,18 @@ import {
   TouchableOpacity,
   Switch,
   Platform,
-  Dimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  FadeInDown,
-  FadeInUp,
-} from "react-native-reanimated";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { router, useFocusEffect } from "expo-router";
 
-import { useColors } from "@/hooks/useColors";
+import { useTheme } from "@/hooks/useColors";
 import { useProfile } from "@/hooks/useProfile";
 import { useMoodCheckins } from "@/hooks/useMoodCheckins";
 import { supabase } from "@/lib/supabase";
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
+import { SectionHeader } from "@/components/ui";
 
 const MOODS = [
   { emoji: "😔", label: "Sad",     value: 1, color: "#6B7DB3" },
@@ -37,12 +29,12 @@ const MOODS = [
 ];
 
 function ToggleRow({
-  icon, iconColor, label, subtitle, value, onChange, colors, noBorder,
+  icon, iconColor, label, subtitle, value, onChange, noBorder,
 }: {
   icon: string; iconColor: string; label: string; subtitle: string;
-  value: boolean; onChange: (v: boolean) => void;
-  colors: ReturnType<typeof useColors>; noBorder?: boolean;
+  value: boolean; onChange: (v: boolean) => void; noBorder?: boolean;
 }) {
+  const { colors } = useTheme();
   return (
     <View style={[styles.settingRow, !noBorder && { borderBottomWidth: 0.5, borderBottomColor: colors.border }]}>
       <LinearGradient colors={[iconColor + "25", iconColor + "12"]} style={styles.settingIconBox}>
@@ -54,8 +46,8 @@ function ToggleRow({
       </View>
       <Switch
         value={value}
-        onValueChange={(v) => { onChange(v); }}
-        trackColor={{ false: "#E8E4FF", true: "#6C63FF" }}
+        onValueChange={onChange}
+        trackColor={{ false: "#E8E4FF", true: colors.primary }}
         thumbColor="#fff"
         ios_backgroundColor="#E8E4FF"
       />
@@ -64,44 +56,39 @@ function ToggleRow({
 }
 
 function ChevronRow({
-  icon, iconColor, label, subtitle, colors, noBorder, onPress, badgeText, badgeColor,
+  icon, iconColor, label, subtitle, noBorder, onPress, badgeText, badgeColor,
 }: {
   icon: string; iconColor: string; label: string; subtitle?: string;
-  colors: ReturnType<typeof useColors>; noBorder?: boolean;
-  onPress?: () => void; badgeText?: string; badgeColor?: string;
+  noBorder?: boolean; onPress?: () => void; badgeText?: string; badgeColor?: string;
 }) {
-  const scale = useSharedValue(1);
-  const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const { colors } = useTheme();
+  const accent = badgeColor ?? colors.primary;
 
   return (
-    <Animated.View style={animStyle}>
-      <TouchableOpacity
-        onPressIn={() => { scale.value = withTiming(0.97, { duration: 100 }); }}
-        onPressOut={() => { scale.value = withTiming(1, { duration: 100 }); }}
-        onPress={() => { onPress?.(); }}
-        activeOpacity={1}
-        style={[styles.settingRow, !noBorder && { borderBottomWidth: 0.5, borderBottomColor: colors.border }]}
-      >
-        <LinearGradient colors={[iconColor + "25", iconColor + "12"]} style={styles.settingIconBox}>
-          <Feather name={icon as any} size={15} color={iconColor} />
-        </LinearGradient>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.settingLabel, { color: colors.foreground }]}>{label}</Text>
-          {subtitle && <Text style={[styles.settingHint, { color: colors.mutedForeground }]}>{subtitle}</Text>}
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.88}
+      style={[styles.settingRow, !noBorder && { borderBottomWidth: 0.5, borderBottomColor: colors.border }]}
+    >
+      <LinearGradient colors={[iconColor + "25", iconColor + "12"]} style={styles.settingIconBox}>
+        <Feather name={icon as any} size={15} color={iconColor} />
+      </LinearGradient>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.settingLabel, { color: colors.foreground }]}>{label}</Text>
+        {subtitle && <Text style={[styles.settingHint, { color: colors.mutedForeground }]}>{subtitle}</Text>}
+      </View>
+      {badgeText && (
+        <View style={[styles.badge, { backgroundColor: accent + "18" }]}>
+          <Text style={[styles.badgeText, { color: accent }]}>{badgeText}</Text>
         </View>
-        {badgeText && (
-          <View style={[styles.badge, { backgroundColor: (badgeColor ?? "#6C63FF") + "18" }]}>
-            <Text style={[styles.badgeText, { color: badgeColor ?? "#6C63FF" }]}>{badgeText}</Text>
-          </View>
-        )}
-        <Feather name="chevron-right" size={15} color={colors.mutedForeground} />
-      </TouchableOpacity>
-    </Animated.View>
+      )}
+      <Feather name="chevron-right" size={15} color={colors.mutedForeground} />
+    </TouchableOpacity>
   );
 }
 
 export default function ProfileScreen() {
-  const colors    = useColors();
+  const { colors } = useTheme();
   const insets    = useSafeAreaInsets();
 
   const { profile, loading: profileLoading, refetch: refetchProfile } = useProfile();
@@ -113,7 +100,6 @@ export default function ProfileScreen() {
   const topPadding    = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : 0;
 
-  // Refetch profile when the tab gains focus so edits from edit-profile are reflected.
   useFocusEffect(
     useCallback(() => { refetchProfile(); }, [refetchProfile])
   );
@@ -177,9 +163,7 @@ export default function ProfileScreen() {
 
             <TouchableOpacity
               style={styles.editPill}
-              onPress={() => {
-                router.push("/edit-profile");
-              }}
+              onPress={() => router.push("/edit-profile")}
               activeOpacity={0.85}
             >
               <Feather name="edit-2" size={12} color="#A78BFA" />
@@ -192,11 +176,11 @@ export default function ProfileScreen() {
 
           {/* Stats cards */}
           <Animated.View entering={FadeInDown.delay(80)} style={styles.statsRow}>
-            <LinearGradient colors={["#6C63FF18", "#6C63FF08"]} style={[styles.statCard, { borderColor: "#6C63FF25" }]}>
-              <View style={[styles.statIcon, { backgroundColor: "#6C63FF22" }]}>
-                <Feather name="check-circle" size={18} color="#6C63FF" />
+            <LinearGradient colors={[colors.primary + "18", colors.primary + "08"]} style={[styles.statCard, { borderColor: colors.primary + "25" }]}>
+              <View style={[styles.statIcon, { backgroundColor: colors.primary + "22" }]}>
+                <Feather name="check-circle" size={18} color={colors.primary} />
               </View>
-              <Text style={[styles.statNum, { color: "#6C63FF" }]}>{totalCheckIns}</Text>
+              <Text style={[styles.statNum, { color: colors.primary }]}>{totalCheckIns}</Text>
               <Text style={styles.statLabel}>Check-ins</Text>
             </LinearGradient>
 
@@ -256,11 +240,7 @@ export default function ProfileScreen() {
               </View>
 
               <View style={{ alignItems: "center", justifyContent: "center", paddingLeft: 16, zIndex: 1 }}>
-                <TouchableOpacity
-                  onPress={() => {}}
-                  activeOpacity={0.88}
-                  style={styles.upgradeBtn}
-                >
+                <TouchableOpacity onPress={() => {}} activeOpacity={0.88} style={styles.upgradeBtn}>
                   <LinearGradient
                     colors={["#6C63FF", "#9B5CF6"]}
                     start={{ x: 0, y: 0 }}
@@ -284,25 +264,25 @@ export default function ProfileScreen() {
 
           {/* Notifications */}
           <Animated.View entering={FadeInDown.delay(200)} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Notifications</Text>
-            <ToggleRow icon="bell" iconColor="#6C63FF" label="Push Notifications" subtitle="Daily check-in prompts and insights" value={notifications} onChange={setNotifications} colors={colors} />
-            <ToggleRow icon="clock" iconColor="#7C3AED" label="Daily Reminders" subtitle="Remind me to check in each day" value={reminders} onChange={setReminders} colors={colors} noBorder />
+            <SectionHeader variant="overline" label="Notifications" style={{ marginBottom: 10 }} />
+            <ToggleRow icon="bell" iconColor="#6C63FF" label="Push Notifications" subtitle="Daily check-in prompts and insights" value={notifications} onChange={setNotifications} />
+            <ToggleRow icon="clock" iconColor="#7C3AED" label="Daily Reminders" subtitle="Remind me to check in each day" value={reminders} onChange={setReminders} noBorder />
           </Animated.View>
 
           {/* Privacy */}
           <Animated.View entering={FadeInDown.delay(240)} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Privacy & Data</Text>
-            <ChevronRow icon="lock" iconColor="#6C63FF" label="Privacy Settings" subtitle="Control who sees your data" colors={colors} onPress={() => router.push("/settings-pages?page=privacy")} />
-            <ChevronRow icon="download" iconColor="#7C3AED" label="Export My Data" subtitle="Download all your entries" colors={colors} onPress={() => router.push("/settings-pages?page=export")} />
-            <ChevronRow icon="shield" iconColor="#A78BFA" label="Data & Security" subtitle="How we protect your information" colors={colors} noBorder onPress={() => router.push("/settings-pages?page=security")} />
+            <SectionHeader variant="overline" label="Privacy & Data" style={{ marginBottom: 10 }} />
+            <ChevronRow icon="lock" iconColor="#6C63FF" label="Privacy Settings" subtitle="Control who sees your data" onPress={() => router.push("/settings-pages?page=privacy")} />
+            <ChevronRow icon="download" iconColor="#7C3AED" label="Export My Data" subtitle="Download all your entries" onPress={() => router.push("/settings-pages?page=export")} />
+            <ChevronRow icon="shield" iconColor="#A78BFA" label="Data & Security" subtitle="How we protect your information" noBorder onPress={() => router.push("/settings-pages?page=security")} />
           </Animated.View>
 
           {/* Support */}
           <Animated.View entering={FadeInDown.delay(280)} style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Support</Text>
-            <ChevronRow icon="help-circle" iconColor="#6C63FF" label="Help & FAQ" colors={colors} onPress={() => router.push("/settings-pages?page=help")} />
-            <ChevronRow icon="star" iconColor="#F59E0B" label="Rate MindMate" badgeText="♥ 4.8" badgeColor="#F59E0B" colors={colors} onPress={() => router.push("/settings-pages?page=rate")} />
-            <ChevronRow icon="message-square" iconColor="#7C3AED" label="Send Feedback" colors={colors} noBorder onPress={() => router.push("/settings-pages?page=feedback")} />
+            <SectionHeader variant="overline" label="Support" style={{ marginBottom: 10 }} />
+            <ChevronRow icon="help-circle" iconColor="#6C63FF" label="Help & FAQ" onPress={() => router.push("/settings-pages?page=help")} />
+            <ChevronRow icon="star" iconColor="#F59E0B" label="Rate MindMate" badgeText="♥ 4.8" badgeColor="#F59E0B" onPress={() => router.push("/settings-pages?page=rate")} />
+            <ChevronRow icon="message-square" iconColor="#7C3AED" label="Send Feedback" noBorder onPress={() => router.push("/settings-pages?page=feedback")} />
           </Animated.View>
 
           {/* App info */}
@@ -602,13 +582,6 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 4,
     marginBottom: 12,
-  },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 1.2,
-    marginBottom: 10,
   },
   settingRow: {
     flexDirection: "row",
