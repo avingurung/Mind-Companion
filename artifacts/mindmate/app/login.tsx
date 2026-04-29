@@ -13,25 +13,19 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, {
-  FadeInDown,
-  FadeInUp,
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { router } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { useTheme } from "@/hooks/useColors";
+import { Button, IconButton } from "@/components/ui";
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
+  const { radius, typography } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-
-  const btnScale = useSharedValue(1);
-  const btnStyle = useAnimatedStyle(() => ({ transform: [{ scale: btnScale.value }] }));
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -57,9 +51,12 @@ export default function LoginScreen() {
         style={StyleSheet.absoluteFillObject}
       />
 
-      <View style={styles.blob1} />
-      <View style={styles.blob2} />
-      <View style={styles.blob3} />
+      {/* Decorative blobs — intentional glass-screen aesthetic */}
+      <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+        <View style={styles.blob1} />
+        <View style={styles.blob2} />
+        <View style={styles.blob3} />
+      </View>
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -80,19 +77,23 @@ export default function LoginScreen() {
                 <Text style={styles.logoEmoji}>🧠</Text>
               </View>
             </View>
-            <Text style={styles.appName}>MindMate</Text>
-            <Text style={styles.appTagline}>Your daily mental wellness companion</Text>
+            <Text style={[typography.textPresets.h2, styles.appName]}>MindMate</Text>
+            <Text style={[typography.textPresets.bodySmall, styles.appTagline]}>
+              Your daily mental wellness companion
+            </Text>
           </Animated.View>
 
-          {/* Card */}
-          <Animated.View entering={FadeInDown.delay(100)} style={styles.card}>
-            <Text style={styles.cardTitle}>Welcome back</Text>
-            <Text style={styles.cardSubtitle}>Sign in to continue your journey</Text>
+          {/* Glass card */}
+          <Animated.View entering={FadeInDown.delay(100)} style={[styles.card, { borderRadius: radius["3xl"] }]}>
+            <Text style={[typography.textPresets.h3, styles.cardTitle]}>Welcome back</Text>
+            <Text style={[typography.textPresets.bodySmall, styles.cardSubtitle]}>
+              Sign in to continue your journey
+            </Text>
 
             {/* Email */}
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Email</Text>
-              <View style={styles.inputWrap}>
+              <Text style={[typography.textPresets.label, styles.inputLabel]}>Email</Text>
+              <View style={[styles.inputWrap, { borderRadius: radius.input }]}>
                 <Feather name="mail" size={16} color="#A78BFA" style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
@@ -109,8 +110,8 @@ export default function LoginScreen() {
 
             {/* Password */}
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Password</Text>
-              <View style={styles.inputWrap}>
+              <Text style={[typography.textPresets.label, styles.inputLabel]}>Password</Text>
+              <View style={[styles.inputWrap, { borderRadius: radius.input }]}>
                 <Feather name="lock" size={16} color="#A78BFA" style={styles.inputIcon} />
                 <TextInput
                   style={[styles.input, { flex: 1 }]}
@@ -121,75 +122,57 @@ export default function LoginScreen() {
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
                 />
-                <TouchableOpacity
+                <IconButton
+                  icon={<Feather name={showPassword ? "eye-off" : "eye"} size={16} color="#A78BFA" />}
                   onPress={() => setShowPassword((v) => !v)}
-                  style={styles.eyeBtn}
-                >
-                  <Feather name={showPassword ? "eye-off" : "eye"} size={16} color="#A78BFA" />
-                </TouchableOpacity>
+                  variant="ghost"
+                  size="sm"
+                  accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+                />
               </View>
             </View>
 
             {/* Forgot */}
-            <TouchableOpacity
-              style={styles.forgotWrap}
-              onPress={() => {}}
-            >
-              <Text style={styles.forgotText}>Forgot password?</Text>
-            </TouchableOpacity>
+            <View style={styles.forgotWrap}>
+              <Button label="Forgot password?" onPress={() => {}} variant="link" size="sm" />
+            </View>
 
-            {/* Login button */}
-            <Animated.View style={btnStyle}>
-              <TouchableOpacity
-                onPressIn={() => { btnScale.value = withTiming(0.96, { duration: 100 }); }}
-                onPressOut={() => { btnScale.value = withTiming(1, { duration: 100 }); }}
-                onPress={handleLogin}
-                activeOpacity={1}
-                style={styles.loginBtnWrap}
-              >
-                <LinearGradient
-                  colors={["#6C63FF", "#8B5CF6"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.loginBtn}
-                >
-                  {loading ? (
-                    <Text style={styles.loginBtnText}>Signing in…</Text>
-                  ) : (
-                    <>
-                      <Text style={styles.loginBtnText}>Sign In</Text>
-                      <Feather name="arrow-right" size={18} color="#fff" />
-                    </>
-                  )}
-                </LinearGradient>
-              </TouchableOpacity>
-            </Animated.View>
+            {/* Sign In CTA */}
+            <Button
+              label="Sign In"
+              onPress={handleLogin}
+              variant="primary"
+              size="lg"
+              loading={loading}
+              fullWidth
+              rightIcon={!loading ? <Feather name="arrow-right" size={18} color="#fff" /> : undefined}
+            />
 
             {/* Divider */}
             <View style={styles.divider}>
               <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or</Text>
+              <Text style={[typography.textPresets.caption, styles.dividerText]}>or</Text>
               <View style={styles.dividerLine} />
             </View>
 
-            {/* Social */}
+            {/* Social — one-off element, kept as-is */}
             <View style={styles.socialRow}>
               <TouchableOpacity
-                style={styles.socialBtn}
+                style={[styles.socialBtn, { borderRadius: radius.input }]}
                 onPress={() => {}}
               >
                 <Text style={styles.socialIcon}>G</Text>
-                <Text style={styles.socialLabel}>Google</Text>
+                <Text style={[typography.textPresets.label, styles.socialLabel]}>Google</Text>
               </TouchableOpacity>
             </View>
           </Animated.View>
 
-          {/* Sign up */}
+          {/* Sign up link */}
           <Animated.View entering={FadeInUp.delay(200)} style={styles.signupRow}>
-            <Text style={styles.signupText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => router.push("/signup")}>
-              <Text style={styles.signupLink}>Sign Up</Text>
-            </TouchableOpacity>
+            <Text style={[typography.textPresets.bodySmall, styles.signupText]}>
+              Don't have an account?{" "}
+            </Text>
+            <Button label="Sign Up" onPress={() => router.push("/signup")} variant="link" size="sm" />
           </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -203,6 +186,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     alignItems: "center",
   },
+  // Glass-screen blobs — rgba values are intentional, not theme tokens
   blob1: {
     position: "absolute",
     width: 280,
@@ -230,10 +214,7 @@ const styles = StyleSheet.create({
     top: "40%",
     right: -30,
   },
-  logoWrap: {
-    alignItems: "center",
-    marginBottom: 32,
-  },
+  logoWrap: { alignItems: "center", marginBottom: 32 },
   logoRing: {
     width: 90,
     height: 90,
@@ -254,114 +235,39 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   logoEmoji: { fontSize: 36 },
-  appName: {
-    color: "#fff",
-    fontSize: 28,
-    fontWeight: "800",
-    letterSpacing: -0.8,
-    marginBottom: 6,
-  },
-  appTagline: {
-    color: "rgba(255,255,255,0.55)",
-    fontSize: 13,
-    textAlign: "center",
-  },
+  // Glass-screen text: color kept as literal white; size/weight come from typography preset
+  appName: { color: "#fff", letterSpacing: -0.8, marginBottom: 6 },
+  appTagline: { color: "rgba(255,255,255,0.55)", textAlign: "center" },
+  // Glass card — rgba bg/border intentional for this screen's aesthetic
   card: {
     width: "100%",
     backgroundColor: "rgba(255,255,255,0.07)",
-    borderRadius: 28,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
     padding: 24,
     marginBottom: 20,
   },
-  cardTitle: {
-    color: "#fff",
-    fontSize: 22,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-    marginBottom: 4,
-  },
-  cardSubtitle: {
-    color: "rgba(255,255,255,0.5)",
-    fontSize: 13,
-    marginBottom: 24,
-  },
+  cardTitle: { color: "#fff", letterSpacing: -0.5, marginBottom: 4 },
+  cardSubtitle: { color: "rgba(255,255,255,0.5)", marginBottom: 24 },
   inputGroup: { marginBottom: 16 },
-  inputLabel: {
-    color: "rgba(255,255,255,0.7)",
-    fontSize: 13,
-    fontWeight: "600",
-    marginBottom: 8,
-    letterSpacing: 0.2,
-  },
+  inputLabel: { color: "rgba(255,255,255,0.7)", marginBottom: 8, letterSpacing: 0.2 },
+  // Glass input — rgba bg/border intentional; height/radius come from theme tokens at render
   inputWrap: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 14,
     borderWidth: 1,
     borderColor: "rgba(167,139,250,0.25)",
     paddingHorizontal: 14,
     height: 52,
   },
   inputIcon: { marginRight: 10 },
-  input: {
-    flex: 1,
-    color: "#fff",
-    fontSize: 15,
-    fontWeight: "500",
-  },
-  eyeBtn: { padding: 4 },
+  input: { flex: 1, color: "#fff", fontSize: 15, fontWeight: "500" },
   forgotWrap: { alignSelf: "flex-end", marginBottom: 22, marginTop: -4 },
-  forgotText: {
-    color: "#A78BFA",
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  loginBtnWrap: {
-    borderRadius: 16,
-    overflow: "hidden",
-    shadowColor: "#6C63FF",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.55,
-    shadowRadius: 16,
-    elevation: 10,
-  },
-  loginBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 16,
-    borderRadius: 16,
-  },
-  loginBtnText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "800",
-    letterSpacing: -0.3,
-  },
-  divider: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginVertical: 22,
-    gap: 12,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "rgba(255,255,255,0.1)",
-  },
-  dividerText: {
-    color: "rgba(255,255,255,0.35)",
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  socialRow: {
-    flexDirection: "row",
-    gap: 12,
-  },
+  divider: { flexDirection: "row", alignItems: "center", marginVertical: 22, gap: 12 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.1)" },
+  dividerText: { color: "rgba(255,255,255,0.35)" },
+  socialRow: { flexDirection: "row", gap: 12 },
   socialBtn: {
     flex: 1,
     flexDirection: "row",
@@ -369,32 +275,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 14,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
     paddingVertical: 13,
   },
-  socialIcon: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  socialLabel: {
-    color: "rgba(255,255,255,0.8)",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  signupRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  signupText: {
-    color: "rgba(255,255,255,0.45)",
-    fontSize: 14,
-  },
-  signupLink: {
-    color: "#A78BFA",
-    fontSize: 14,
-    fontWeight: "700",
-  },
+  socialIcon: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  socialLabel: { color: "rgba(255,255,255,0.8)" },
+  signupRow: { flexDirection: "row", alignItems: "center" },
+  signupText: { color: "rgba(255,255,255,0.45)" },
 });
