@@ -215,27 +215,47 @@ function SecurityPage({ colors }: { colors: ReturnType<typeof useColors> }) {
   const [showConfirm,        setShowConfirm]        = useState(false);
   const [confirmText,        setConfirmText]        = useState("");
   const [isDeleting,         setIsDeleting]         = useState(false);
+  const [deleteError,        setDeleteError]        = useState<string | null>(null);
 
   const canDelete = confirmText === "DELETE";
 
   const handleDeleteAccount = async () => {
     if (!canDelete || isDeleting) return;
     setIsDeleting(true);
+    setDeleteError(null);
 
-    const { error } = await supabase.rpc("delete_my_account");
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("No authenticated user found.");
 
-    if (error) {
-      setIsDeleting(false);
-      Alert.alert(
-        "Could not delete account",
-        "Something went wrong. Please try again later or contact support.",
+      const tables = [
+        "chat_messages",
+        "mood_checkins",
+        "gratitude_entries",
+        "journal_entries",
+        "activity_sessions",
+        "sleep_logs",
+      ] as const;
+
+      for (const table of tables) {
+        const { error } = await supabase.from(table).delete().eq("user_id", user.id);
+        if (error) throw new Error(`Failed to delete ${table}: ${error.message}`);
+      }
+
+      const { error: profileError } = await supabase.from("profiles").delete().eq("id", user.id);
+      if (profileError) throw new Error(`Failed to delete profile: ${profileError.message}`);
+
+      await supabase.auth.signOut();
+      router.replace("/login");
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error
+          ? err.message
+          : "Could not delete account data. Please try again or contact support.",
       );
-      return;
+    } finally {
+      setIsDeleting(false);
     }
-
-    // Auth row deleted — sign out locally and send to login.
-    await supabase.auth.signOut();
-    router.replace("/login");
   };
 
   return (
@@ -256,7 +276,7 @@ function SecurityPage({ colors }: { colors: ReturnType<typeof useColors> }) {
       <View style={[styles.card, { borderColor: "#FF4D4D20", backgroundColor: "#FF4D4D06" }]}>
         <Text style={[styles.cardTitle, { color: "#FF4D4D" }]}>Danger Zone</Text>
         <Text style={[styles.bodyText, { color: colors.mutedForeground }]}>
-          Deleting your account is permanent and cannot be undone. All your mood entries, sleep logs, journal entries, and personal data will be erased immediately.
+          Deleting your account permanently removes all your data — mood entries, sleep logs, journal entries, gratitude entries, and chat history. This cannot be undone.
         </Text>
 
         {!showConfirm ? (
@@ -290,7 +310,7 @@ function SecurityPage({ colors }: { colors: ReturnType<typeof useColors> }) {
             />
             <View style={styles.deleteConfirmBtns}>
               <TouchableOpacity
-                onPress={() => { setShowConfirm(false); setConfirmText(""); }}
+                onPress={() => { setShowConfirm(false); setConfirmText(""); setDeleteError(null); }}
                 style={[styles.deleteConfirmCancel, { borderColor: colors.border, backgroundColor: colors.card }]}
                 activeOpacity={0.8}
               >
@@ -317,6 +337,10 @@ function SecurityPage({ colors }: { colors: ReturnType<typeof useColors> }) {
                 )}
               </TouchableOpacity>
             </View>
+
+            {deleteError && (
+              <Text style={styles.deleteErrorText}>{deleteError}</Text>
+            )}
           </View>
         )}
       </View>
@@ -784,6 +808,12 @@ const styles = StyleSheet.create({
   deleteConfirmSubmitText: {
     fontSize: 14,
     fontWeight: "700",
+  },
+  deleteErrorText: {
+    color: "#FF4D4D",
+    fontSize: 13,
+    textAlign: "center",
+    marginTop: 4,
   },
   helpHero: {
     alignItems: "center",
